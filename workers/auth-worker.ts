@@ -20,6 +20,12 @@ export interface CloudflareWorkerEnv extends AuthEnvConfig, FootballApiEnvConfig
   ASSETS?: AssetsFetcher;
 }
 
+const JSON_HEADERS = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'no-store',
+  'X-Content-Type-Options': 'nosniff',
+} as const;
+
 export default {
   async fetch(request: Request, env: CloudflareWorkerEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -30,20 +36,13 @@ export default {
       return new Response(
         JSON.stringify({
           ok: true,
-          service: 'loftbar-rama5-worker',
+          service: 'loft-bar-rama-5',
           runtime: 'cloudflare-worker',
           dbBound: Boolean(env.DB),
           assetsBound: Boolean(env.ASSETS),
           footballApiConfigured: Boolean((env.FOOTBALL_DATA_API_KEY || '').trim()),
         }),
-        {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': 'no-store',
-            'X-Content-Type-Options': 'nosniff',
-          },
-        }
+        { status: 200, headers: JSON_HEADERS }
       );
     }
 
@@ -53,21 +52,14 @@ export default {
     }
 
     // 3. API Routes (/api/*) handled by D1-backed Auth & RBAC Router
-    if (path.startsWith('/api')) {
+    if (path === '/api' || path.startsWith('/api/')) {
       if (!env.DB) {
         return new Response(
           JSON.stringify({
             error: 'ยังไม่ได้เชื่อมต่อฐานข้อมูล Cloudflare D1 (binding: DB) ใน wrangler.toml',
             code: 'D1_NOT_BOUND',
           }),
-          {
-            status: 503,
-            headers: {
-              'Content-Type': 'application/json; charset=utf-8',
-              'Cache-Control': 'no-store',
-              'X-Content-Type-Options': 'nosniff',
-            },
-          }
+          { status: 503, headers: JSON_HEADERS }
         );
       }
 
@@ -77,19 +69,12 @@ export default {
         console.error('[Cloudflare Auth Worker] Unhandled error:', error);
         return new Response(
           JSON.stringify({ error: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์ (Internal Server Error)' }),
-          {
-            status: 500,
-            headers: {
-              'Content-Type': 'application/json; charset=utf-8',
-              'Cache-Control': 'no-store',
-              'X-Content-Type-Options': 'nosniff',
-            },
-          }
+          { status: 500, headers: JSON_HEADERS }
         );
       }
     }
 
-    // 3. Static SPA Assets (Cloudflare Workers Static Assets binding)
+    // 4. Static SPA Assets (Cloudflare Workers Static Assets binding)
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
@@ -100,13 +85,7 @@ export default {
         service: 'LOFT BAR RAMA 5 API Worker',
         hint: 'Use /api/health or /api/* endpoints.',
       }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      }
+      { status: 200, headers: JSON_HEADERS }
     );
   },
 };
