@@ -34,6 +34,7 @@ enabled = true
 binding = "DB"
 database_name = "loft-bar-db"
 database_id = "7fcb7f4c-50e8-4b24-a88e-185090b7bedf"
+migrations_dir = "migrations"
 
 [vars]
 APP_NAME = "LOFT BAR RAMA 5"
