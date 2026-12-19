@@ -19,7 +19,6 @@ import {
   verifyTotpCode,
 } from './crypto';
 import {
-  AuthenticatedContext,
   buildAuthUserDTO,
   computeTierFromPoints,
   countSuperAdmins,
@@ -28,10 +27,10 @@ import {
   getCustomerProfile,
   getSecuritySettings,
   mapAuditLogRow,
-  RawUserRow,
   resolveSessionFromToken,
   writeAuditLog,
 } from './dbHelpers';
+import type { AuthenticatedContext, RawUserRow } from './dbHelpers';
 import {
   buildClearSessionCookieHeader,
   buildCsrfCookieHeader,
@@ -47,7 +46,7 @@ import {
   SESSION_COOKIE_NAME,
   verifyCsrfAndOrigin,
 } from './httpUtils';
-import {
+import type {
   AccountStatus,
   AdminDashboardStatsDTO,
   AdminUserListItemDTO,
@@ -57,10 +56,10 @@ import {
   D1LikeDatabase,
   PermissionCode,
   RbacRoleCode,
-  ROLE_HIERARCHY_RANK,
   RoleDTO,
   UserNotificationDTO,
 } from './types';
+
 
 function csvCell(value: unknown): string {
   const str = String(value ?? '');
@@ -92,8 +91,20 @@ export async function handleAuthApiRequest(
   const ip = getClientIp(request);
   const userAgent = getUserAgent(request);
 
-  // Enforce CSRF + Origin check on all state-changing routes
-  if (method !== 'GET' && method !== 'HEAD') {
+ // Public endpoints that must work before a CSRF cookie exists
+  const CSRF_EXEMPT_PATHS = new Set([
+    '/api/auth/login',
+    '/api/auth/admin/login',
+    '/api/auth/register',
+    '/api/auth/bootstrap/super-admin',
+    '/api/auth/forgot-password',
+    '/api/auth/reset-password',
+    '/api/auth/verify-email',
+  ]);
+
+  // Enforce CSRF + Origin check on all other state-changing routes
+  if (method !== 'GET' && method !== 'HEAD' && !CSRF_EXEMPT_PATHS.has(path)) {
+
     const csrfCheck = verifyCsrfAndOrigin(request, env, authCtx?.csrfToken);
     if (!csrfCheck.ok) {
       await writeAuditLog(db, {
@@ -475,7 +486,7 @@ export async function handleAuthApiRequest(
   // 4. LOGIN (CUSTOMER & SEPARATE ADMIN LOGIN WITH RATE LIMIT + LOCKOUT + 2FA)
   // ==========================================================================
 
-  if ((path === '/api/auth/login' || path === '/api/auth/admin/login') && method === 'POST') {
+  if ((path === '' || path === '/api/auth/admin/login') && method === 'POST') {
     const isAdminLogin = path === '/api/auth/admin/login';
     const scope = isAdminLogin ? 'admin' : 'customer';
 
@@ -1388,7 +1399,7 @@ export async function handleAuthApiRequest(
   }
 
   // ==========================================================================
-  // 8. ADMIN & RBAC ENDPOINTS (Strict Server-Side Permission Enforcement)
+  // 8. ADMIN & RBAC  (Strict Server-Side Permission Enforcement)
   // ==========================================================================
 
   if (path.startsWith('/api/admin/')) {
@@ -1818,7 +1829,7 @@ export async function handleAuthApiRequest(
         title: 'ผู้ดูแลระบบได้ออกรหัสรีเซ็ตรหัสผ่านให้บัญชีของคุณ',
         message: 'กรุณาตั้งรหัสผ่านใหม่ผ่านหน้า /forgot-password ด้วยรหัสรีเซ็ตที่ได้รับจากผู้ดูแลระบบ',
         category: 'security',
-        actionUrl: '/forgot-password',
+        actionUrl: '/
       });
 
       await writeAuditLog(db, {
