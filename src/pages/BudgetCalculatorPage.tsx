@@ -21,6 +21,7 @@ import { CategoryDoc, ProductDoc } from '../types/catalog';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { CategoryMenuIcon } from '../components/menu/CategoryMenuIcon';
+import { sortMenuProductsByPriceGrouped } from '../utils/menuSorting';
 
 interface NeonTheme {
   accent: string;
@@ -123,7 +124,7 @@ function formatThb(value: number): string {
 
 export function BudgetCalculatorPage() {
   const { language } = useLanguage();
-  const { categories, products } = useCatalog();
+  const { categories, products, systemSettings } = useCatalog();
 
   const [guestCount, setGuestCount] = useState(4);
   const [allowance, setAllowance] = useState(0);
@@ -137,13 +138,13 @@ export function BudgetCalculatorPage() {
     summarySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Eligible food, non-alcoholic drinks, extras & services (non-regulated planning items)
+  // Match MenuPage visible categories so the full priced menu matches the budget calculator
   const eligibleCategories = useMemo(
     () =>
       categories
-        .filter((c) => c.isActive && !c.isRegulated)
+        .filter((c) => c.isActive && (systemSettings.showRegulatedBeverages || !c.isRegulated))
         .sort((a, b) => a.displayOrder - b.displayOrder),
-    [categories]
+    [categories, systemSettings.showRegulatedBeverages]
   );
 
   const eligibleCatSet = useMemo(
@@ -157,8 +158,9 @@ export function BudgetCalculatorPage() {
         (p) =>
           !p.isDeleted &&
           p.isVisibleOnWeb &&
-          p.status === 'available' &&
-          p.regularPrice > 0 &&
+          p.status !== 'disabled' &&
+          p.status !== 'out_of_stock' &&
+          ((p.specialPrice !== null && p.specialPrice > 0) || p.regularPrice > 0) &&
           eligibleCatSet.has(p.categoryId)
       ),
     [products, eligibleCatSet]
@@ -217,11 +219,12 @@ export function BudgetCalculatorPage() {
 
     return targetEntries
       .map((entry) => {
-        const items = eligibleProducts.filter((p) => {
+        const filteredItems = eligibleProducts.filter((p) => {
           if (p.categoryId !== entry.category.id) return false;
           if (q && !`${p.nameTh} ${p.nameEn}`.toLowerCase().includes(q)) return false;
           return true;
         });
+        const items = sortMenuProductsByPriceGrouped(filteredItems, 'asc');
         const sectionSubtotal = items.reduce(
           (sum, item) => sum + (quantities[item.id] ?? 0) * getUnitPrice(item),
           0
@@ -356,8 +359,8 @@ export function BudgetCalculatorPage() {
           </h1>
           <p className="mt-3 max-w-2xl text-base sm:text-lg text-[#D4DAE8] leading-relaxed">
             {language === 'th'
-              ? 'เลือกหมวดหมู่อาหารจากแท็ปด้านล่าง พร้อมไอคอนแยกตามหมวดทุกเมนู เพื่อคำนวณงบประมาณรวมและค่าใช้จ่ายเฉลี่ยต่อท่านของ LOFT BAR RAMA 5'
-              : 'Browse categories below and add dishes from LOFT BAR RAMA 5 to estimate your group total and average cost per guest.'}
+              ? 'เลือกหมวดหมู่อาหารและเครื่องดื่มจากแท็ปด้านล่าง เรียงลำดับราคาจากน้อยไปมากเหมือนหน้าเมนู เพื่อคำนวณงบประมาณรวมและค่าใช้จ่ายเฉลี่ยต่อท่านของ LOFT BAR RAMA 5'
+              : 'Browse the full food and drinks menu sorted from lowest to highest price to estimate your group total and average cost per guest.'}
           </p>
         </div>
 
@@ -473,7 +476,7 @@ export function BudgetCalculatorPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-6 max-h-[680px] overflow-y-auto pr-1">
+              <div className="space-y-6 lg:max-h-[720px] lg:overflow-y-auto lg:pr-1">
                 {groupedSections.map(({ category, theme, items, sectionSubtotal }) => (
                   <section key={category.id} className="space-y-3">
                     {/* Neon Category Section Header with Distinct Icon */}

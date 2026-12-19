@@ -18,6 +18,7 @@ import { Card } from '../components/ui/Card';
 import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 import { CategoryMenuIcon } from '../components/menu/CategoryMenuIcon';
+import { sortMenuProductsByPriceGrouped } from '../utils/menuSorting';
 
 type SortMode = 'order' | 'price_asc' | 'price_desc' | 'name_asc';
 type GroupTab = 'all' | 'food' | 'drinks' | 'promos' | 'extras';
@@ -174,18 +175,37 @@ export function MenuPage() {
       return true;
     });
 
-    const getEffectivePrice = (p: ProductDoc) =>
-      p.specialPrice !== null && p.specialPrice >= 0 ? p.specialPrice : p.regularPrice;
+    if (sortMode === 'price_asc') {
+      return sortMenuProductsByPriceGrouped(list, 'asc');
+    }
+    if (sortMode === 'price_desc') {
+      return sortMenuProductsByPriceGrouped(list, 'desc');
+    }
+    if (sortMode === 'name_asc') {
+      return [...list].sort((a, b) => a.nameTh.localeCompare(b.nameTh, 'th'));
+    }
 
-    return [...list].sort((a, b) => {
-      if (sortMode === 'price_asc') return getEffectivePrice(a) - getEffectivePrice(b);
-      if (sortMode === 'price_desc') return getEffectivePrice(b) - getEffectivePrice(a);
-      if (sortMode === 'name_asc') return a.nameTh.localeCompare(b.nameTh, 'th');
-      const catA = categoryById.get(a.categoryId)?.displayOrder ?? 999;
-      const catB = categoryById.get(b.categoryId)?.displayOrder ?? 999;
-      if (catA !== catB) return catA - catB;
-      return a.displayOrder - b.displayOrder;
+    // Default 'order': preserve category display order, and within each category
+    // sort strictly low -> high price with regular + 'พิเศษ' variants adjacent.
+    const groupedByCat = new Map<string, ProductDoc[]>();
+    for (const item of list) {
+      const bucket = groupedByCat.get(item.categoryId);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        groupedByCat.set(item.categoryId, [item]);
+      }
+    }
+
+    const orderedCategories = [...groupedByCat.keys()].sort((catIdA, catIdB) => {
+      const orderA = categoryById.get(catIdA)?.displayOrder ?? 999;
+      const orderB = categoryById.get(catIdB)?.displayOrder ?? 999;
+      return orderA - orderB;
     });
+
+    return orderedCategories.flatMap((catId) =>
+      sortMenuProductsByPriceGrouped(groupedByCat.get(catId) ?? [], 'asc')
+    );
   }, [
     publicProducts,
     groupedCategories,
@@ -356,7 +376,7 @@ export function MenuPage() {
                   className="h-12 w-full sm:w-52 appearance-none rounded-xl bg-[#0F1117]/90 border border-white/[0.12] pl-9 pr-8 text-base text-[#F8F6F0] focus:border-[#E5A93C] focus:outline-none cursor-pointer"
                 >
                   <option value="order">
-                    {language === 'th' ? 'เรียงตามหมวดหมู่' : 'Category Order'}
+                    {language === 'th' ? 'ตามหมวด (ราคาถูก → แพง)' : 'By Category (Low → High)'}
                   </option>
                   <option value="price_asc">
                     {language === 'th' ? 'ราคา: น้อย → มาก' : 'Price: Low to High'}
