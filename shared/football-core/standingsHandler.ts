@@ -20,9 +20,9 @@ const STANDINGS_FRESH_TTL_MS = 180_000; // 3 minutes fresh
 const STANDINGS_STALE_TTL_MS = 900_000; // 15 minutes stale fallback on transient upstream outage
 const TEAM_CACHE_TTL_MS = 1_800_000; // 30 minutes fresh for static club profile data
 
-// Sliding-window per-IP rate limiting (45 requests/minute)
+// Sliding-window per-IP rate limiting (120 requests/minute)
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 45;
+const RATE_LIMIT_MAX_REQUESTS = 120;
 
 interface CacheEntry<T> {
   data: T;

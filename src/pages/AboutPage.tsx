@@ -1,89 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Calculator,
   Compass,
   MapPin,
-  Music2,
   Sparkles,
   UtensilsCrossed,
-  Wine,
+  ZoomIn,
 } from 'lucide-react';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { ButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 
 export function AboutPage() {
   const { language } = useLanguage();
   const { settings } = useSiteConfig();
+  const [zoomItem, setZoomItem] = useState<ZoomableImageItem | null>(null);
 
   const address = language === 'th' ? settings.address_th : settings.address_en;
   const hours = language === 'th' ? settings.business_hours_th : settings.business_hours_en;
-
-  const highlights = [
-    {
-      id: 'atmosphere',
-      icon: Music2,
-      iconColor: 'text-[#FF6EC7]',
-      borderClass: 'border-[#FF1493]/35',
-      glowBg: 'bg-[#FF1493]/15',
-      image: LOFT_BRAND_IMAGES.liveMusic,
-      imageAlt:
-        language === 'th'
-          ? 'บรรยากาศดนตรีสดและโซนเชียร์บอล LOFT BAR พระราม 5'
-          : 'Live music and match viewing atmosphere at LOFT BAR Rama 5',
-      title:
-        language === 'th'
-          ? '🎶 บรรยากาศ & ความบันเทิง'
-          : '🎶 Atmosphere & Entertainment',
-      body:
-        language === 'th'
-          ? 'ร้านตกแต่งสไตล์ลอฟท์ที่นั่งสบาย ช่วงเย็นบรรยากาศชิลล์สุดๆ มีดนตรีสดให้ฟังเพลินๆ และยังมีจอให้ดูบอลเชียร์ทีมโปรดกันได้แบบมันส์ๆ'
-          : 'Comfortable loft-style open-air seating that feels effortlessly chill in the evening, complete with live music every night and big screens for cheering your favorite football team.',
-    },
-    {
-      id: 'drinks',
-      icon: Wine,
-      iconColor: 'text-[#00F5FF]',
-      borderClass: 'border-[#00F5FF]/35',
-      glowBg: 'bg-[#00F5FF]/15',
-      image: LOFT_BRAND_IMAGES.campingChill,
-      imageAlt:
-        language === 'th'
-          ? 'เครื่องดื่มและโปรโมชันสุดคุ้ม LOFT BAR พระราม 5'
-          : 'Value drinks and promotions at LOFT BAR Rama 5',
-      title:
-        language === 'th'
-          ? '🥃 เครื่องดื่ม & โปรโมชันสุดคุ้ม'
-          : '🥃 Drinks & Great-Value Promotions',
-      body:
-        language === 'th'
-          ? 'ที่นี่ขึ้นชื่อเรื่องความคุ้ม! ทั้งเซ็ต แสงโสม และ รีเจนซี่ พร้อมมิกเซอร์จัดเต็ม ในราคาที่จับต้องได้ หรือสายเบียร์ก็มีเบียร์เย็นๆ ทั้งลีโอ ช้าง สิงห์ และบัดไวเซอร์ให้เลือกดื่มกันยาวๆ'
-          : 'Known for great value — including SangSom and Regency sets with full mixers at friendly prices, plus ice-cold Leo, Chang, Singha, and Budweiser beers to enjoy all night long.',
-    },
-    {
-      id: 'food',
-      icon: UtensilsCrossed,
-      iconColor: 'text-[#FFB000]',
-      borderClass: 'border-[#FFB000]/35',
-      glowBg: 'bg-[#FFB000]/15',
-      image: LOFT_BRAND_IMAGES.culinaryTable,
-      imageAlt:
-        language === 'th'
-          ? 'กับแกล้มและเมนูอาหารไทย-อีสาน LOFT BAR พระราม 5'
-          : 'Thai-Isan dishes and bar bites at LOFT BAR Rama 5',
-      title:
-        language === 'th'
-          ? '🍲 กับแกล้ม & เมนูอาหาร'
-          : '🍲 Bar Bites & Thai-Isan Kitchen',
-      body:
-        language === 'th'
-          ? 'อาหารที่นี่รสชาติจัดจ้านถึงเครื่อง โดยเฉพาะเมนูไทย-อีสานและต้มยำ รวมถึงเมนูอาหารจานเดียวที่สั่งมากินรองท้องหรือกินเป็นกับแกล้มก็เข้ากันได้ดี'
-          : 'Bold, full-flavored Thai and Isan dishes — especially spicy Tom Yum and classic sharing plates — alongside freshly cooked single-plate meals perfect for dinner or bar bites.',
-    },
-  ];
 
   return (
     <div className="bg-transparent py-12 lg:py-16 min-h-[calc(100vh-5rem)]">
@@ -113,7 +51,21 @@ export function AboutPage() {
           className="overflow-hidden border-[#FF1493]/30 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.92)]"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 relative min-h-[260px] sm:min-h-[340px] bg-[#090B14]">
+            <button
+              type="button"
+              onClick={() =>
+                setZoomItem({
+                  src: LOFT_BRAND_IMAGES.hero,
+                  title: settings.brand_name,
+                  subtitle:
+                    language === 'th'
+                      ? 'บรรยากาศร้าน LOFT BAR พระราม 5 ยามค่ำคืน'
+                      : 'LOFT BAR Rama 5 evening atmosphere',
+                })
+              }
+              aria-label={language === 'th' ? 'แตะซูมภาพบรรยากาศร้าน' : 'Tap to zoom venue photo'}
+              className="group lg:col-span-6 relative aspect-[16/9] lg:aspect-auto lg:min-h-[360px] w-full overflow-hidden bg-[#090B14] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
+            >
               <SafeImage
                 src={LOFT_BRAND_IMAGES.hero}
                 alt={
@@ -121,13 +73,17 @@ export function AboutPage() {
                     ? 'บรรยากาศร้าน LOFT BAR พระราม 5 ยามค่ำคืน'
                     : 'LOFT BAR Rama 5 evening atmosphere'
                 }
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#07070B]/80 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B0E1A]/85"
+                className="absolute inset-0 bg-gradient-to-t from-[#07070B]/75 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-[#0B0E1A]/85"
               />
-            </div>
+              <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/82 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md group-hover:border-[#00F5FF] group-hover:text-[#00F5FF] transition-colors">
+                <ZoomIn className="h-3.5 w-3.5" />
+                <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
+              </span>
+            </button>
 
             <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-center space-y-5 bg-[#0B0E1A]/75">
               <p className="font-display text-2xl sm:text-3xl font-extrabold tracking-[0.1em] uppercase loft-neon-pink-sign">
@@ -150,49 +106,6 @@ export function AboutPage() {
             </div>
           </div>
         </Card>
-
-        {/* 3 Core Highlights Grid */}
-        <section aria-label={language === 'th' ? 'จุดเด่นของร้าน LOFT BAR พระราม 5' : 'LOFT BAR Rama 5 Highlights'}>
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {highlights.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Card
-                  key={item.id}
-                  variant="glass"
-                  padded={false}
-                  className={`overflow-hidden flex flex-col ${item.borderClass}`}
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D18]">
-                    <SafeImage
-                      src={item.image}
-                      alt={item.imageAlt}
-                      className="h-full w-full object-cover"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#0A0D18] via-transparent to-transparent"
-                    />
-                    <div
-                      className={`absolute bottom-3 left-4 inline-flex h-11 w-11 items-center justify-center rounded-xl backdrop-blur-md border border-white/15 ${item.glowBg} ${item.iconColor}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                  </div>
-
-                  <div className="p-6 flex-1 flex flex-col">
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#F8F6F0]">
-                      {item.title}
-                    </h2>
-                    <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#D4DAE8]">
-                      {item.body}
-                    </p>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
 
         {/* Closing Check-In Invitation Card */}
         <Card
@@ -221,6 +134,7 @@ export function AboutPage() {
           </div>
         </Card>
       </div>
+      <ImageZoomModal item={zoomItem} onClose={() => setZoomItem(null)} />
     </div>
   );
 }

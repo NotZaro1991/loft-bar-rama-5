@@ -7,6 +7,7 @@ import {
   Sparkles,
   Tag,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCatalog } from '../context/CatalogContext';
@@ -14,6 +15,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { ProductDoc } from '../types/catalog';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 import { CategoryMenuIcon } from '../components/menu/CategoryMenuIcon';
 
@@ -71,6 +73,7 @@ export function MenuPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('order');
   const [selectedProduct, setSelectedProduct] = useState<ProductDoc | null>(null);
+  const [zoomItem, setZoomItem] = useState<ZoomableImageItem | null>(null);
 
   // Visible active categories respecting store settings
   const visibleCategories = useMemo(() => {
@@ -538,17 +541,34 @@ export function MenuPage() {
             onClick={(e) => e.stopPropagation()}
           >
             {hasValidProductImage(selectedProduct.imageUrl) ? (
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0A0D18]">
-                <SafeImage
-                  src={selectedProduct.imageUrl}
-                  alt={selectedProduct.nameTh}
-                  className="h-full w-full object-cover"
-                />
+              <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-[#0A0D18]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setZoomItem({
+                      src: selectedProduct.imageUrl,
+                      title: selectedProduct.nameTh,
+                      subtitle: selectedProduct.description || selectedProduct.nameEn || undefined,
+                    })
+                  }
+                  aria-label={language === 'th' ? 'แตะซูมดูภาพเมนู' : 'Tap to zoom dish photo'}
+                  className="group relative block h-full w-full cursor-zoom-in focus:outline-none"
+                >
+                  <SafeImage
+                    src={selectedProduct.imageUrl}
+                    alt={selectedProduct.nameTh}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/82 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md group-hover:border-[#00F5FF] group-hover:text-[#00F5FF] transition-colors">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                    <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
                   aria-label="Close"
-                  className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#07070B]/80 text-[#F4F1EA] hover:bg-[#07070B] cursor-pointer"
+                  className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#07070B]/80 text-[#F4F1EA] hover:bg-[#07070B] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -662,6 +682,7 @@ export function MenuPage() {
           </div>
         </div>
       )}
+      <ImageZoomModal item={zoomItem} onClose={() => setZoomItem(null)} />
     </div>
   );
 }

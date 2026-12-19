@@ -61,24 +61,12 @@ export function BackgroundMusicPlayer() {
     }
   }, [volume]);
 
-  // Attempt graceful autoplay on mount (silently falls back to manual play if browser blocks)
+  // Configure loop & volume without firing eager MP3 range requests during initial page boot
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.volume = volume;
     audio.loop = true;
-
-    const attemptPlay = async () => {
-      try {
-        await audio.play();
-        setIsPlaying(true);
-      } catch {
-        // Browser autoplay policy blocked unmuted playback until first user click
-        setIsPlaying(false);
-      }
-    };
-
-    void attemptPlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -132,7 +120,7 @@ export function BackgroundMusicPlayer() {
         ref={audioRef}
         src={AUDIO_SRC}
         loop
-        preload="auto"
+        preload="none"
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onError={() => setAudioError(true)}

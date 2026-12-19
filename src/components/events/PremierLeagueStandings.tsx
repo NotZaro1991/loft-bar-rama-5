@@ -12,9 +12,11 @@ import {
   UserCheck,
   Users,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import { LOFT_BRAND_IMAGES } from '../../config/designTokens';
 import { useLanguage } from '../../context/LanguageContext';
+import { ImageZoomModal } from '../ui/ImageZoomModal';
 import {
   fetchPremierLeagueStandings,
   fetchPremierLeagueTeamDetail,
@@ -161,6 +163,7 @@ export function PremierLeagueStandings() {
   const [teamDetail, setTeamDetail] = useState<PremierLeagueTeamDetailPayload | null>(null);
   const [teamLoading, setTeamLoading] = useState<boolean>(false);
   const [teamError, setTeamError] = useState<string | null>(null);
+  const [stadiumZoomOpen, setStadiumZoomOpen] = useState<boolean>(false);
 
   const activeRequestIdRef = useRef(0);
   const teamRequestIdRef = useRef(0);
@@ -341,7 +344,17 @@ export function PremierLeagueStandings() {
           className="absolute inset-0 bg-gradient-to-r from-[#060B18]/92 via-[#060B18]/50 to-[#9F1239]/25"
         />
 
-        <div className="relative z-10 flex min-h-[250px] sm:min-h-[270px] lg:min-h-[290px] flex-col justify-end p-5 sm:p-8 lg:p-10">
+        <button
+          type="button"
+          onClick={() => setStadiumZoomOpen(true)}
+          aria-label={language === 'th' ? 'ซูมดูภาพสนามฟุตบอล' : 'Zoom stadium photo'}
+          className="absolute top-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#060B18]/80 px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] backdrop-blur-md hover:border-[#60A5FA] hover:text-[#60A5FA] transition-colors cursor-zoom-in"
+        >
+          <ZoomIn className="h-3.5 w-3.5" />
+          <span>{language === 'th' ? 'ซูมภาพสนาม' : 'Zoom Stadium'}</span>
+        </button>
+
+        <div className="relative z-10 flex min-h-[250px] sm:min-h-[270px] lg:min-h-[290px] flex-col justify-end p-5 pt-14 sm:p-8 lg:p-10">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <div className="flex items-center gap-3 text-sm font-semibold tracking-wider uppercase text-[#60A5FA]">
@@ -1013,6 +1026,24 @@ export function PremierLeagueStandings() {
           </div>
         </div>
       )}
+      <ImageZoomModal
+        item={
+          stadiumZoomOpen
+            ? {
+                src: LOFT_BRAND_IMAGES.footballStadium,
+                title:
+                  language === 'th'
+                    ? 'บรรยากาศสนามฟุตบอลพรีเมียร์ลีก อังกฤษ'
+                    : 'English Premier League Night Stadium',
+                subtitle:
+                  language === 'th'
+                    ? 'ชมถ่ายทอดสดฟุตบอลพรีเมียร์ลีกจอยักษ์ฟรีที่ LOFT BAR RAMA 5'
+                    : 'Free giant-screen Premier League live screenings at LOFT BAR RAMA 5',
+              }
+            : null
+        }
+        onClose={() => setStadiumZoomOpen(false)}
+      />
     </section>
   );
 }

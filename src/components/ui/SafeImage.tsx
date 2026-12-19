@@ -69,6 +69,7 @@ export function SafeImage({
       src={resolvedSrc}
       alt={alt}
       loading={loading}
+      decoding="async"
       fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

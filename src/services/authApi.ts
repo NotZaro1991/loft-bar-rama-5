@@ -170,14 +170,26 @@ async function apiRequest<T>(
   return parsed as T;
 }
 
+let inflightGetMe: Promise<{
+  authenticated: boolean;
+  sessionScope: SessionScope | null;
+  user: AuthUserDTO | null;
+  csrfToken: string;
+}> | null = null;
+
 export const authApi = {
-  getMe: () =>
-    apiRequest<{
+  getMe: () => {
+    if (inflightGetMe) return inflightGetMe;
+    inflightGetMe = apiRequest<{
       authenticated: boolean;
       sessionScope: SessionScope | null;
       user: AuthUserDTO | null;
       csrfToken: string;
-    }>('/api/auth/me'),
+    }>('/api/auth/me').finally(() => {
+      inflightGetMe = null;
+    });
+    return inflightGetMe;
+  },
 
   getBootstrapStatus: () =>
     apiRequest<{ needsSetup: boolean; requiresSecret: boolean; superAdminCount: number }>(

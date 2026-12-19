@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   Film,
   Image as ImageIcon,
   ImagePlus,
@@ -18,6 +16,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ImageZoomModal } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 import {
   deleteLocalMediaUri,
@@ -477,25 +476,7 @@ export function GalleryPage() {
     return allPhotos.filter((p) => p.category === activeCategory);
   }, [activeCategory, allPhotos]);
 
-  // Lightbox keyboard navigation
-  useEffect(() => {
-    if (lightboxIndex === null) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setLightboxIndex(null);
-      } else if (event.key === 'ArrowRight') {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % visiblePhotos.length
-        );
-      } else if (event.key === 'ArrowLeft') {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev - 1 + visiblePhotos.length) % visiblePhotos.length
-        );
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxIndex, visiblePhotos.length]);
+  // Keyboard navigation is handled directly inside ImageZoomModal
 
   const handleLocalPhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -1236,7 +1217,7 @@ export function GalleryPage() {
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
                   {visiblePhotos.map((photo, index) => {
                     const catMeta = categoryMap.get(photo.category);
                     const catLabel =
@@ -1245,7 +1226,7 @@ export function GalleryPage() {
                     return (
                       <article
                         key={photo.id}
-                        className={`group flex flex-col overflow-hidden rounded-2xl bg-[#141A27]/90 border border-white/[0.1] transition-all duration-300 ${
+                        className={`group flex flex-col overflow-hidden rounded-xl sm:rounded-2xl bg-[#141A27]/90 border border-white/[0.1] transition-all duration-300 ${
                           catMeta?.style.cardHoverBorder ?? 'hover:border-[#FF6EC7]/70'
                         } hover:-translate-y-1 hover:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.9)]`}
                       >
@@ -1257,7 +1238,7 @@ export function GalleryPage() {
                               ? `เปิดดูภาพ ${photo.titleTh} ขนาดเต็ม`
                               : `View ${photo.titleEn} full size`
                           }
-                          className="relative aspect-[4/5] w-full overflow-hidden bg-[#080B14] text-left cursor-pointer focus:outline-none"
+                          className="relative aspect-[4/5] w-full overflow-hidden bg-[#080B14] text-left cursor-zoom-in focus:outline-none"
                         >
                           <SafeImage
                             src={photo.src}
@@ -1269,12 +1250,12 @@ export function GalleryPage() {
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B14]/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                           />
-                          <span className="pointer-events-none absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#080B14]/78 backdrop-blur-md border border-white/15 text-[#F4F1EA] opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <span className="pointer-events-none absolute top-2 right-2 sm:top-3 sm:right-3 inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-[#080B14]/82 backdrop-blur-md border border-white/20 text-[#F4F1EA] opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
                             <ZoomIn className="h-4 w-4" />
                           </span>
                         </button>
 
-                        <div className="flex flex-1 flex-col justify-between p-4 space-y-2.5">
+                        <div className="flex flex-1 flex-col justify-between p-3 sm:p-4 space-y-2">
                           <div>
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
@@ -1321,79 +1302,36 @@ export function GalleryPage() {
       </div>
 
       {/* ================================================================
-          FULLSCREEN LIGHTBOX MODAL WITH NEXT / PREV CONTROLS
+          FULLSCREEN INTERACTIVE ZOOM LIGHTBOX WITH NEXT / PREV CONTROLS
          ================================================================ */}
-      {activePhoto && lightboxIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={language === 'th' ? activePhoto.titleTh : activePhoto.titleEn}
-          onClick={() => setLightboxIndex(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070D]/94 backdrop-blur-xl p-3 sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[94vh] w-full max-w-4xl flex-col items-center"
-          >
-            {/* Top Bar */}
-            <div className="mb-3 flex w-full items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm sm:text-base font-bold text-[#F4F1EA] truncate">
-                  {language === 'th' ? activePhoto.titleTh : activePhoto.titleEn}
-                </p>
-                <p className="font-mono-tabular text-xs text-[#35E8FF]">
-                  {lightboxIndex + 1} / {visiblePhotos.length}
-                </p>
-              </div>
-              <Button variant="secondary" size="sm" onClick={() => setLightboxIndex(null)}>
-                <X className="h-4 w-4" />
-                <span>{language === 'th' ? 'ปิด' : 'Close'}</span>
-              </Button>
-            </div>
-
-            {/* Image & Prev/Next Controls */}
-            <div className="relative flex w-full items-center justify-center">
-              {visiblePhotos.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightboxIndex(
-                      (lightboxIndex - 1 + visiblePhotos.length) % visiblePhotos.length
-                    )
-                  }
-                  aria-label={language === 'th' ? 'ภาพก่อนหน้า' : 'Previous photo'}
-                  className="absolute left-1 sm:left-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#080B14]/85 border border-white/20 text-[#F4F1EA] hover:border-[#FF2E93] hover:text-[#FF85C8] cursor-pointer"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-              )}
-
-              <SafeImage
-                src={activePhoto.src}
-                alt={language === 'th' ? activePhoto.titleTh : activePhoto.titleEn}
-                className="max-h-[76vh] w-auto max-w-full rounded-2xl border border-[#FF2E93]/40 shadow-2xl object-contain"
-              />
-
-              {visiblePhotos.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightboxIndex((lightboxIndex + 1) % visiblePhotos.length)
-                  }
-                  aria-label={language === 'th' ? 'ภาพถัดไป' : 'Next photo'}
-                  className="absolute right-1 sm:right-3 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#080B14]/85 border border-white/20 text-[#F4F1EA] hover:border-[#FF2E93] hover:text-[#FF85C8] cursor-pointer"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-              )}
-            </div>
-
-            <p className="mt-3 text-center text-sm text-[#D7DDF0] max-w-2xl">
-              {language === 'th' ? activePhoto.subtitleTh : activePhoto.subtitleEn}
-            </p>
-          </div>
-        </div>
-      )}
+      <ImageZoomModal
+        item={
+          activePhoto && lightboxIndex !== null
+            ? {
+                src: activePhoto.src,
+                title: language === 'th' ? activePhoto.titleTh : activePhoto.titleEn,
+                subtitle: language === 'th' ? activePhoto.subtitleTh : activePhoto.subtitleEn,
+              }
+            : null
+        }
+        onClose={() => setLightboxIndex(null)}
+        onPrev={
+          visiblePhotos.length > 1 && lightboxIndex !== null
+            ? () =>
+                setLightboxIndex(
+                  (lightboxIndex - 1 + visiblePhotos.length) % visiblePhotos.length
+                )
+            : undefined
+        }
+        onNext={
+          visiblePhotos.length > 1 && lightboxIndex !== null
+            ? () => setLightboxIndex((lightboxIndex + 1) % visiblePhotos.length)
+            : undefined
+        }
+        counterLabel={
+          lightboxIndex !== null ? `${lightboxIndex + 1} / ${visiblePhotos.length}` : undefined
+        }
+      />
     </div>
   );
 }

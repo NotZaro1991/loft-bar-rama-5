@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Facebook, Menu, ShieldCheck, User, X } from 'lucide-react';
+import { ArrowUpRight, Facebook, Instagram, Menu, ShieldCheck, User, X } from 'lucide-react';
 import { LOFT_BRAND_IMAGES } from '../../config/designTokens';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSessionAuth } from '../../context/SessionAuthContext';
@@ -272,17 +272,38 @@ export function Navbar() {
           </nav>
 
           <div className="px-6 py-6 border-t border-white/[0.08] space-y-4">
-            {settings.facebook_url && (
+            <div className="space-y-2.5">
+              {settings.facebook_url && (
+                <a
+                  href={settings.facebook_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 min-h-[44px] rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/16 px-4 text-sm font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/28 hover:text-white transition-colors"
+                >
+                  <Facebook className="h-4 w-4 text-[#3B96FF] shrink-0" />
+                  <span>
+                    {language === 'th'
+                      ? 'ติดตาม Facebook · LOFT BAR RAMA 5'
+                      : 'Follow Facebook · LOFT BAR RAMA 5'}
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
+                </a>
+              )}
               <a
-                href={settings.facebook_url}
+                href={settings.instagram_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 min-h-[44px] rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/15 px-4 text-sm font-semibold text-[#70B5FF] hover:bg-[#1877F2]/25 transition-colors"
+                className="inline-flex w-full items-center justify-center gap-2 min-h-[44px] rounded-xl border border-[#FF1493]/50 bg-[#FF1493]/16 px-4 text-sm font-semibold text-[#FF9BD9] hover:bg-[#FF1493]/28 hover:text-white transition-colors"
               >
-                <Facebook className="h-4 w-4 text-[#1877F2]" />
-                <span>{language === 'th' ? 'ติดตาม Facebook · LOFT BAR RAMA 5' : 'Follow Facebook · LOFT BAR RAMA 5'}</span>
+                <Instagram className="h-4 w-4 text-[#FF6EC7] shrink-0" />
+                <span>
+                  {language === 'th'
+                    ? 'ติดตาม Instagram · @loftbarrama5'
+                    : 'Follow Instagram · @loftbarrama5'}
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
               </a>
-            )}
+            </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-[#7C7A74]">
                 {language === 'th' ? settings.business_hours_th : settings.business_hours_en}

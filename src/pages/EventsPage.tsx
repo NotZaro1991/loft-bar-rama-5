@@ -1,21 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   Calculator,
   Calendar,
   Clock,
   Facebook,
+  Instagram,
   MapPin,
   Mic2,
   Music2,
   Trophy,
   Tv,
   UtensilsCrossed,
+  ZoomIn,
 } from 'lucide-react';
 import { NeonDivider } from '../components/atmosphere/NeonDivider';
 import { NeonEqualizer } from '../components/atmosphere/NeonEqualizer';
 import { PremierLeagueStandings } from '../components/events/PremierLeagueStandings';
 import { ButtonLink, ExternalButtonLink } from '../components/ui/Button';
+import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
 import { useLanguage } from '../context/LanguageContext';
@@ -139,6 +143,7 @@ export function EventsPage() {
   const { language } = useLanguage();
   const { settings } = useSiteConfig();
   const [activeTab, setActiveTab] = useState<EventsTab>('all');
+  const [zoomItem, setZoomItem] = useState<ZoomableImageItem | null>(null);
 
   const todayDayIndex = useMemo(() => new Date().getDay(), []);
 
@@ -263,20 +268,41 @@ export function EventsPage() {
               {/* Left Stage Showcase Card */}
               <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-[#FF1493]/30 bg-[#0B0E1A]/85 overflow-hidden shadow-[0_24px_60px_-24px_rgba(0,0,0,0.92)]">
                 <div>
-                  <div className="relative aspect-[16/11] w-full overflow-hidden bg-[#07070B]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomItem({
+                        src: LOFT_BRAND_IMAGES.liveMusic,
+                        title:
+                          language === 'th'
+                            ? 'เวทีดนตรีสด LOFT BAR RAMA 5'
+                            : 'LOFT BAR RAMA 5 Live Music Stage',
+                        subtitle:
+                          language === 'th'
+                            ? 'ดนตรีสด 2 รอบทุกค่ำคืน เริ่ม 19:30 น.'
+                            : '2 live band sets nightly from 19:30',
+                      })
+                    }
+                    aria-label={language === 'th' ? 'แตะซูมภาพเวทีดนตรีสด' : 'Tap to zoom live stage photo'}
+                    className="group relative aspect-[6/5] sm:aspect-[4/3] w-full overflow-hidden bg-[#07070B] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6EC7]"
+                  >
                     <SafeImage
                       src={LOFT_BRAND_IMAGES.liveMusic}
                       alt="เวทีดนตรีสด LOFT BAR RAMA 5"
-                      className="h-full w-full object-cover object-top"
+                      className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                     <div
                       aria-hidden="true"
                       className="absolute inset-0 bg-gradient-to-t from-[#0B0E1A] via-[#0B0E1A]/25 to-transparent"
                     />
+                    <span className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/82 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md group-hover:border-[#FF6EC7] group-hover:text-[#FF85D5] transition-colors">
+                      <ZoomIn className="h-3.5 w-3.5" />
+                      <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
+                    </span>
                     <div className="absolute bottom-3.5 right-4">
                       <NeonEqualizer bars={14} height="sm" />
                     </div>
-                  </div>
+                  </button>
 
                   <div className="p-6 sm:p-7">
                     <div className="flex items-center gap-2 text-sm font-semibold tracking-wider uppercase text-[#FF6EC7]">
@@ -428,12 +454,25 @@ export function EventsPage() {
                         rel="noopener noreferrer"
                         variant="secondary"
                         size="sm"
-                        className="!border-[#1877F2]/55 !bg-[#1877F2]/18 hover:!bg-[#1877F2]/30 !text-[#90C7FF]"
+                        className="!border-[#1877F2]/50 !bg-[#1877F2]/16 hover:!bg-[#1877F2]/28 !text-[#8DC5FF]"
                       >
                         <Facebook className="h-4 w-4 text-[#3B96FF]" />
-                        <span>Facebook</span>
+                        <span>{language === 'th' ? 'ติดตาม Facebook' : 'Follow Facebook'}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
                       </ExternalButtonLink>
                     )}
+                    <ExternalButtonLink
+                      href={settings.instagram_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="secondary"
+                      size="sm"
+                      className="!border-[#FF1493]/50 !bg-[#FF1493]/16 hover:!bg-[#FF1493]/28 !text-[#FF9BD9]"
+                    >
+                      <Instagram className="h-4 w-4 text-[#FF6EC7]" />
+                      <span>{language === 'th' ? 'ติดตาม Instagram' : 'Follow Instagram'}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </ExternalButtonLink>
                     <ButtonLink to="/contact" variant="ghost" size="sm">
                       <MapPin className="h-4 w-4 text-[#FFB000]" />
                       <span>{language === 'th' ? 'แผนที่ร้าน' : 'Directions'}</span>
@@ -446,6 +485,7 @@ export function EventsPage() {
           </section>
         )}
       </div>
+      <ImageZoomModal item={zoomItem} onClose={() => setZoomItem(null)} />
     </div>
   );
 }

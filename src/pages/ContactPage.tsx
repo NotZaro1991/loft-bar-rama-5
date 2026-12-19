@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -9,20 +9,20 @@ import {
   Flame,
   Instagram,
   MapPin,
-  Maximize2,
   MessageCircle,
   Music2,
   Navigation,
   Phone,
   Tv,
   UtensilsCrossed,
-  X,
+  ZoomIn,
 } from 'lucide-react';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
 import { ButtonLink, ExternalButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ImageZoomModal } from '../components/ui/ImageZoomModal';
 
 const CONTACT_MAP_POSTER_URL = '/assets/aistudio/image_93bf610d.png';
 
@@ -32,17 +32,6 @@ export function ContactPage() {
 
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [posterZoomed, setPosterZoomed] = useState(false);
-
-  useEffect(() => {
-    if (!posterZoomed) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setPosterZoomed(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [posterZoomed]);
 
   const address = language === 'th' ? settings.address_th : settings.address_en;
   const hours = language === 'th' ? settings.business_hours_th : settings.business_hours_en;
@@ -82,13 +71,13 @@ export function ContactPage() {
             <Card
               variant="glass"
               padded={false}
-              className="overflow-hidden border-[#FF1493]/35 shadow-[0_24px_56px_-20px_rgba(0,0,0,0.92),0_0_36px_-14px_rgba(255,20,147,0.38)]"
+              className="mx-auto max-w-[340px] sm:max-w-[420px] lg:max-w-none overflow-hidden border-[#FF1493]/35 shadow-[0_24px_56px_-20px_rgba(0,0,0,0.92),0_0_36px_-14px_rgba(255,20,147,0.38)]"
             >
               <button
                 type="button"
                 onClick={() => setPosterZoomed(true)}
                 aria-label={language === 'th' ? 'ขยายภาพแผนที่ร้าน LOFT BAR RAMA 5' : 'Enlarge LOFT BAR RAMA 5 map poster'}
-                className="group relative block w-full bg-[#090B14] text-left cursor-pointer"
+                className="group relative block aspect-[4/5] w-full overflow-hidden bg-[#090B14] text-left cursor-zoom-in"
               >
                 <img
                   src={CONTACT_MAP_POSTER_URL}
@@ -97,11 +86,12 @@ export function ContactPage() {
                       ? 'ภาพประกอบพิกัดและแผนที่การเดินทาง LOFT BAR RAMA 5 ถนนนครอินทร์ นนทบุรี'
                       : 'LOFT BAR RAMA 5 Location & Map Poster on Nakhon In Road, Nonthaburi'
                   }
-                  className="w-full h-auto block object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+                  decoding="async"
+                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                 />
-                <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-xl bg-[#07070B]/80 backdrop-blur-md border border-white/20 px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#F8F6F0] opacity-90 group-hover:opacity-100 group-hover:border-[#00F5FF]/70 transition-all">
-                  <Maximize2 className="h-4 w-4 text-[#00F5FF]" />
-                  <span>{language === 'th' ? 'ขยายภาพ' : 'Zoom'}</span>
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#07070B]/85 backdrop-blur-md border border-white/25 px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#F8F6F0] group-hover:border-[#00F5FF]/70 group-hover:text-[#00F5FF] transition-all">
+                  <ZoomIn className="h-4 w-4 text-[#00F5FF]" />
+                  <span>{language === 'th' ? 'แตะซูมแผนที่' : 'Tap to Zoom'}</span>
                 </span>
               </button>
 
@@ -264,15 +254,40 @@ export function ContactPage() {
                   <span>{language === 'th' ? 'ดูเมนูอาหาร & เครื่องดื่ม' : 'View Menu'}</span>
                 </ButtonLink>
 
+                {settings.facebook_url.trim() && (
+                  <ExternalButtonLink
+                    href={settings.facebook_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="secondary"
+                    size="lg"
+                    className="!border-[#1877F2]/50 !bg-[#1877F2]/16 hover:!bg-[#1877F2]/28 !text-[#8DC5FF]"
+                  >
+                    <Facebook className="h-5 w-5 text-[#3B96FF]" />
+                    <span>
+                      {language === 'th'
+                        ? 'ติดตาม Facebook · LOFT BAR RAMA 5'
+                        : 'Follow Facebook · LOFT BAR RAMA 5'}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </ExternalButtonLink>
+                )}
+
                 <ExternalButtonLink
                   href={settings.instagram_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   variant="secondary"
                   size="lg"
+                  className="!border-[#FF1493]/50 !bg-[#FF1493]/16 hover:!bg-[#FF1493]/28 !text-[#FF9BD9]"
                 >
                   <Instagram className="h-5 w-5 text-[#FF6EC7]" />
-                  <span>Instagram · @loftbarrama5</span>
+                  <span>
+                    {language === 'th'
+                      ? 'ติดตาม Instagram · @loftbarrama5'
+                      : 'Follow Instagram · @loftbarrama5'}
+                  </span>
+                  <ArrowUpRight className="h-4 w-4" />
                 </ExternalButtonLink>
 
                 {settings.line_oa_url.trim() && (
@@ -282,26 +297,11 @@ export function ContactPage() {
                     rel="noopener noreferrer"
                     variant="secondary"
                     size="lg"
+                    className="!border-[#06C755]/50 !bg-[#06C755]/16 hover:!bg-[#06C755]/28 !text-[#7CFFA8]"
                   >
                     <MessageCircle className="h-5 w-5 text-[#39FF14]" />
-                    <span>LINE Official</span>
-                  </ExternalButtonLink>
-                )}
-
-                {settings.facebook_url.trim() && (
-                  <ExternalButtonLink
-                    href={settings.facebook_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="secondary"
-                    size="lg"
-                    className="!border-[#1877F2]/55 !bg-[#1877F2]/18 hover:!bg-[#1877F2]/30 !text-[#90C7FF]"
-                  >
-                    <Facebook className="h-5 w-5 text-[#3B96FF]" />
                     <span>
-                      {language === 'th'
-                        ? 'ติดตาม Facebook · LOFT BAR RAMA 5'
-                        : 'Follow Facebook · LOFT BAR RAMA 5'}
+                      {language === 'th' ? 'ติดตาม LINE Official' : 'Follow LINE Official'}
                     </span>
                     <ArrowUpRight className="h-4 w-4" />
                   </ExternalButtonLink>
@@ -342,31 +342,22 @@ export function ContactPage() {
         </div>
       </div>
 
-      {/* Fullscreen Lightbox for Map Poster */}
-      {posterZoomed && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={language === 'th' ? 'ภาพขยายแผนที่ LOFT BAR RAMA 5' : 'Enlarged LOFT BAR RAMA 5 Map Poster'}
-          onClick={() => setPosterZoomed(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07070B]/92 backdrop-blur-md p-4"
-        >
-          <button
-            type="button"
-            onClick={() => setPosterZoomed(false)}
-            aria-label={language === 'th' ? 'ปิดภาพขยาย' : 'Close enlarged image'}
-            className="fixed top-5 right-5 z-10 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 border border-white/20 text-[#F8F6F0] hover:bg-white/20 cursor-pointer"
-          >
-            <X className="h-6 w-6" />
-          </button>
-          <img
-            src={CONTACT_MAP_POSTER_URL}
-            alt="LOFT BAR RAMA 5 Map Poster"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[94vw] w-auto h-auto rounded-2xl border border-[#FF1493]/40 shadow-[0_24px_64px_rgba(0,0,0,0.95)] object-contain"
-          />
-        </div>
-      )}
+      {/* Interactive Zoom Modal for Map Poster */}
+      <ImageZoomModal
+        item={
+          posterZoomed
+            ? {
+                src: CONTACT_MAP_POSTER_URL,
+                title:
+                  language === 'th'
+                    ? 'พิกัดและแผนที่การเดินทาง LOFT BAR RAMA 5'
+                    : 'LOFT BAR RAMA 5 Location & Map Poster',
+                subtitle: address,
+              }
+            : null
+        }
+        onClose={() => setPosterZoomed(false)}
+      />
     </div>
   );
 }

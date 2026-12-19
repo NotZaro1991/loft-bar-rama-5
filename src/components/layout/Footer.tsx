@@ -120,13 +120,13 @@ export function Footer() {
                     href={settings.facebook_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#1877F2]/40 bg-[#1877F2]/15 px-3.5 py-2 text-sm font-semibold text-[#85C1FF] hover:bg-[#1877F2]/25 hover:text-white transition-colors"
+                    className="inline-flex w-full sm:w-fit items-center gap-2 rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/16 px-3.5 py-2 text-sm font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/28 hover:text-white transition-colors"
                   >
                     <Facebook className="h-4 w-4 text-[#3B96FF] shrink-0" />
                     <span>
                       {language === 'th'
                         ? 'ติดตาม Facebook · LOFT BAR RAMA 5'
-                        : 'Facebook · LOFT BAR RAMA 5'}
+                        : 'Follow Facebook · LOFT BAR RAMA 5'}
                     </span>
                     <ArrowUpRight className="h-4 w-4 shrink-0" />
                   </a>
@@ -137,11 +137,15 @@ export function Footer() {
                   href={settings.instagram_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-[#F8F6F0] transition-colors"
+                  className="inline-flex w-full sm:w-fit items-center gap-2 rounded-xl border border-[#FF1493]/50 bg-[#FF1493]/16 px-3.5 py-2 text-sm font-semibold text-[#FF9BD9] hover:bg-[#FF1493]/28 hover:text-white transition-colors"
                 >
                   <Instagram className="h-4 w-4 text-[#FF6EC7] shrink-0" />
-                  <span>Instagram · @loftbarrama5</span>
-                  <ArrowUpRight className="h-4 w-4 text-[#9BA5BC]" />
+                  <span>
+                    {language === 'th'
+                      ? 'ติดตาม Instagram · @loftbarrama5'
+                      : 'Follow Instagram · @loftbarrama5'}
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
                 </a>
               </li>
               {settings.line_oa_url && (
@@ -150,10 +154,14 @@ export function Footer() {
                     href={settings.line_oa_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-[#F8F6F0] transition-colors"
+                    className="inline-flex w-full sm:w-fit items-center gap-2 rounded-xl border border-[#06C755]/50 bg-[#06C755]/16 px-3.5 py-2 text-sm font-semibold text-[#7CFFA8] hover:bg-[#06C755]/28 hover:text-white transition-colors"
                   >
-                    <span>LINE Official Account</span>
-                    <ArrowUpRight className="h-4 w-4 text-[#9BA5BC]" />
+                    <span>
+                      {language === 'th'
+                        ? 'ติดตาม LINE Official'
+                        : 'Follow LINE Official'}
+                    </span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
                   </a>
                 </li>
               )}

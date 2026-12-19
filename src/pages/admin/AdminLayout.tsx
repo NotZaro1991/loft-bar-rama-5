@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -29,25 +29,68 @@ import { BackButton } from '../../components/ui/PageBackBar';
 import { useAuth } from '../../context/AuthContext';
 import { useCosting } from '../../context/CostingContext';
 import { useSessionAuth } from '../../context/SessionAuthContext';
-import { AdminAlertsPanel } from './AdminAlertsPanel';
-import { AdminAuditLogsPanel, AdminSecuritySettingsPanel } from './AdminAuditAndSecurityPanel';
-import { AdminBudgetsPanel } from './AdminBudgetsPanel';
-import { AdminCategoriesPanel } from './AdminCategoriesPanel';
-import { AdminDashboardOverview } from './AdminDashboardOverview';
-import { AdminExportPanel, AdminImportPanel } from './AdminImportExportPanel';
-import { AdminIngredientsPanel } from './AdminIngredientsPanel';
 import { AdminLoginPage } from './AdminLoginPage';
-import { AdminProductsPanel } from './AdminProductsPanel';
-import { AdminProfitAnalyticsPanel } from './AdminProfitAnalyticsPanel';
-import { AdminImagesPanel, AdminPromotionsPanel } from './AdminPromotionsAndMediaPanel';
-import { AdminRbacUsersPanel } from './AdminRbacUsersPanel';
-import { AdminRecipesPanel } from './AdminRecipesPanel';
-import { AdminPermissionsMatrixPanel, AdminRolesPanel } from './AdminRolesPermissionsPanel';
-import { AdminSecurityDashboardPanel } from './AdminSecurityDashboardPanel';
-import {
-  AdminActivityLogsPanel,
-  AdminUsersPanel as LegacyFirebaseStaffPanel,
-} from './AdminUsersLogsSettingsPanel';
+
+const AdminAlertsPanel = lazy(() =>
+  import('./AdminAlertsPanel').then((m) => ({ default: m.AdminAlertsPanel }))
+);
+const AdminAuditLogsPanel = lazy(() =>
+  import('./AdminAuditAndSecurityPanel').then((m) => ({ default: m.AdminAuditLogsPanel }))
+);
+const AdminSecuritySettingsPanel = lazy(() =>
+  import('./AdminAuditAndSecurityPanel').then((m) => ({ default: m.AdminSecuritySettingsPanel }))
+);
+const AdminBudgetsPanel = lazy(() =>
+  import('./AdminBudgetsPanel').then((m) => ({ default: m.AdminBudgetsPanel }))
+);
+const AdminCategoriesPanel = lazy(() =>
+  import('./AdminCategoriesPanel').then((m) => ({ default: m.AdminCategoriesPanel }))
+);
+const AdminDashboardOverview = lazy(() =>
+  import('./AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview }))
+);
+const AdminExportPanel = lazy(() =>
+  import('./AdminImportExportPanel').then((m) => ({ default: m.AdminExportPanel }))
+);
+const AdminImportPanel = lazy(() =>
+  import('./AdminImportExportPanel').then((m) => ({ default: m.AdminImportPanel }))
+);
+const AdminIngredientsPanel = lazy(() =>
+  import('./AdminIngredientsPanel').then((m) => ({ default: m.AdminIngredientsPanel }))
+);
+const AdminProductsPanel = lazy(() =>
+  import('./AdminProductsPanel').then((m) => ({ default: m.AdminProductsPanel }))
+);
+const AdminProfitAnalyticsPanel = lazy(() =>
+  import('./AdminProfitAnalyticsPanel').then((m) => ({ default: m.AdminProfitAnalyticsPanel }))
+);
+const AdminImagesPanel = lazy(() =>
+  import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminImagesPanel }))
+);
+const AdminPromotionsPanel = lazy(() =>
+  import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminPromotionsPanel }))
+);
+const AdminRbacUsersPanel = lazy(() =>
+  import('./AdminRbacUsersPanel').then((m) => ({ default: m.AdminRbacUsersPanel }))
+);
+const AdminRecipesPanel = lazy(() =>
+  import('./AdminRecipesPanel').then((m) => ({ default: m.AdminRecipesPanel }))
+);
+const AdminPermissionsMatrixPanel = lazy(() =>
+  import('./AdminRolesPermissionsPanel').then((m) => ({ default: m.AdminPermissionsMatrixPanel }))
+);
+const AdminRolesPanel = lazy(() =>
+  import('./AdminRolesPermissionsPanel').then((m) => ({ default: m.AdminRolesPanel }))
+);
+const AdminSecurityDashboardPanel = lazy(() =>
+  import('./AdminSecurityDashboardPanel').then((m) => ({ default: m.AdminSecurityDashboardPanel }))
+);
+const AdminActivityLogsPanel = lazy(() =>
+  import('./AdminUsersLogsSettingsPanel').then((m) => ({ default: m.AdminActivityLogsPanel }))
+);
+const LegacyFirebaseStaffPanel = lazy(() =>
+  import('./AdminUsersLogsSettingsPanel').then((m) => ({ default: m.AdminUsersPanel }))
+);
 
 type AdminTab =
   | 'dashboard'
@@ -619,7 +662,15 @@ export function AdminLayout() {
         </header>
 
         <main className="flex-1 p-4 sm:p-8 lg:p-10 pb-24 lg:pb-10 max-w-7xl w-full mx-auto">
-          {renderContent()}
+          <Suspense
+            fallback={
+              <div className="min-h-[40vh] flex items-center justify-center text-sm text-[#B7BDCC]">
+                กำลังโหลดข้อมูลผู้ดูแลระบบ...
+              </div>
+            }
+          >
+            {renderContent()}
+          </Suspense>
         </main>
       </div>
 

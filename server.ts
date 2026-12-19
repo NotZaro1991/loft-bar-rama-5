@@ -142,7 +142,58 @@ async function startServer() {
     }
   });
 
-  if (!IS_PROD) {
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndexHtml = path.join(distDir, 'index.html');
+
+  const getLatestMtimeMs = (targetPath: string): number => {
+    if (!fs.existsSync(targetPath)) return 0;
+    const stat = fs.statSync(targetPath);
+    if (!stat.isDirectory()) return stat.mtimeMs;
+    let latest = stat.mtimeMs;
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') continue;
+      const childPath = path.join(targetPath, entry.name);
+      const childMtime = getLatestMtimeMs(childPath);
+      if (childMtime > latest) latest = childMtime;
+    }
+    return latest;
+  };
+
+  const isDistFresh = (): boolean => {
+    if (!fs.existsSync(distIndexHtml)) return false;
+    const distMtime = fs.statSync(distIndexHtml).mtimeMs;
+    const newestSourceMtime = Math.max(
+      getLatestMtimeMs(path.resolve(__dirname, 'src')),
+      getLatestMtimeMs(path.resolve(__dirname, 'shared')),
+      getLatestMtimeMs(path.resolve(__dirname, 'index.html'))
+    );
+    return distMtime + 1500 >= newestSourceMtime;
+  };
+
+  // Serve pre-built dist bundle whenever in production OR when dist/ is already freshly built
+  // (reduces initial browser load from 60+ unbundled Vite ESM requests down to ~6 cached requests,
+  // completely preventing proxy "Rate exceeded." 429 bursts).
+  const servePrebuiltDist = IS_PROD || isDistFresh();
+
+  if (!servePrebuiltDist) {
+    // Serve static images/audio with browser caching before Vite middleware so reloads don't burst asset requests
+    app.use(
+      '/assets',
+      express.static(path.resolve(__dirname, 'public', 'assets'), {
+        maxAge: '1d',
+        etag: true,
+        fallthrough: true,
+      })
+    );
+    app.use(
+      '/src/assets',
+      express.static(path.resolve(__dirname, 'src', 'assets'), {
+        maxAge: '1d',
+        etag: true,
+        fallthrough: true,
+      })
+    );
+
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -152,12 +203,34 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir, { index: false }));
+    console.log('[LOFT BAR RAMA 5] Serving compiled dist/ bundle for low-request fast loads.');
+    app.use(
+      '/assets/aistudio',
+      express.static(path.join(distDir, 'assets', 'aistudio'), {
+        maxAge: '1d',
+        etag: true,
+      })
+    );
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '365d',
+        immutable: true,
+        etag: true,
+      })
+    );
+    app.use(
+      '/src/assets',
+      express.static(path.join(distDir, 'src', 'assets'), {
+        maxAge: '1d',
+        etag: true,
+      })
+    );
+    app.use(express.static(distDir, { index: false, maxAge: '1h', etag: true }));
     app.get('*', (_req, res) => {
-      const indexHtml = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexHtml)) {
-        res.sendFile(indexHtml);
+      if (fs.existsSync(distIndexHtml)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(distIndexHtml);
       } else {
         res.status(404).send('Build output not found. Run npm run build first.');
       }

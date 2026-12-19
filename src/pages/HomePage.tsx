@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -10,7 +10,6 @@ import {
   MapPin,
   Music2,
   UtensilsCrossed,
-  X,
   ZoomIn,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -19,6 +18,7 @@ import { NeonEqualizer } from '../components/atmosphere/NeonEqualizer';
 import { NeonSectionReveal } from '../components/atmosphere/NeonSectionReveal';
 import { ButtonLink, ExternalButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
+import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
 import { useAtmosphere } from '../context/AtmosphereContext';
@@ -109,24 +109,7 @@ export function HomePage() {
   const { language, t } = useLanguage();
   const { settings } = useSiteConfig();
   const { neonEnabled, lasersEnabled } = useAtmosphere();
-  const [lightboxPoster, setLightboxPoster] = useState<{
-    image: string;
-    title: string;
-    subtitle?: string;
-    frameClass?: string;
-    aspect?: 'portrait' | 'landscape';
-  } | null>(null);
-
-  useEffect(() => {
-    if (!lightboxPoster) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setLightboxPoster(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lightboxPoster]);
+  const [zoomItem, setZoomItem] = useState<ZoomableImageItem | null>(null);
 
   const heroTitle = language === 'th' ? settings.hero_title_th : settings.hero_title_en;
   const heroSubtitle = language === 'th' ? settings.hero_subtitle_th : settings.hero_subtitle_en;
@@ -240,7 +223,7 @@ export function HomePage() {
                 <img
                   src={LOFT_BRAND_IMAGES.logo}
                   alt="LOFT BAR RAMA 5 Official Logo"
-                  className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl object-cover border border-[#00F5FF]/45 shadow-[0_0_26px_rgba(255,20,147,0.48)] shrink-0"
+                  className="relative h-14 w-14 sm:h-20 sm:w-20 rounded-2xl object-cover border border-[#00F5FF]/45 shadow-[0_0_26px_rgba(255,20,147,0.48)] shrink-0"
                 />
                 <p className="relative font-display text-[clamp(2rem,4.6vw,3.9rem)] font-extrabold tracking-[0.12em] uppercase leading-tight loft-neon-pink-sign-hero">
                   {settings.brand_name}
@@ -312,28 +295,28 @@ export function HomePage() {
                 <p className="text-sm text-[#B7C0D4]">{t.hero.addressLabel}</p>
                 <p className="mt-1 text-base text-[#F8F6F0]">{address}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 {settings.facebook_url && (
                   <a
                     href={settings.facebook_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#1877F2]/50 bg-[#1877F2]/18 px-3.5 py-1.5 text-sm font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/30 hover:text-white transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/16 px-3.5 py-2 text-sm font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/28 hover:text-white transition-colors whitespace-nowrap"
                   >
-                    <Facebook className="h-4 w-4 text-[#3B96FF]" />
-                    <span>{language === 'th' ? 'ติดตาม Facebook' : 'Facebook'}</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <Facebook className="h-4 w-4 text-[#3B96FF] shrink-0" />
+                    <span>{language === 'th' ? 'ติดตาม Facebook' : 'Follow Facebook'}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
                   </a>
                 )}
                 <a
                   href={settings.instagram_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#00F5FF] hover:text-[#7DF7FF] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#FF1493]/50 bg-[#FF1493]/16 px-3.5 py-2 text-sm font-semibold text-[#FF9BD9] hover:bg-[#FF1493]/28 hover:text-white transition-colors whitespace-nowrap"
                 >
-                  <Instagram className="h-4 w-4 text-[#FF6EC7]" />
-                  <span>Instagram · @loftbarrama5</span>
-                  <ArrowUpRight className="h-4 w-4" />
+                  <Instagram className="h-4 w-4 text-[#FF6EC7] shrink-0" />
+                  <span>{language === 'th' ? 'ติดตาม Instagram' : 'Follow Instagram'}</span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
                 </a>
               </div>
             </div>
@@ -372,14 +355,13 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxPoster({
-                      image: LOFT_BRAND_IMAGES.campingChill,
+                    setZoomItem({
+                      src: LOFT_BRAND_IMAGES.campingChill,
                       title: t.home.pillar01Title,
                       subtitle: t.home.pillar01Desc,
-                      aspect: 'landscape',
                     })
                   }
-                  className="relative aspect-[16/10] w-full overflow-hidden bg-[#07070B] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB000]"
+                  className="relative aspect-[16/9] w-full overflow-hidden bg-[#07070B] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB000]"
                   aria-label={t.home.pillar01Title}
                 >
                   <SafeImage
@@ -391,9 +373,9 @@ export function HomePage() {
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-[#0D101C]/80 via-[#0D101C]/15 to-transparent"
                   />
-                  <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#07070B]/75 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#FFB000]/70 group-hover:text-[#FFB000]">
+                  <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/80 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#FFB000]/70 group-hover:text-[#FFB000]">
                     <ZoomIn className="h-3.5 w-3.5" />
-                    <span>{language === 'th' ? 'กดซูมดูภาพ' : 'Zoom'}</span>
+                    <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
                   </div>
                 </button>
                 <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
@@ -428,14 +410,13 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxPoster({
-                      image: LOFT_BRAND_IMAGES.liveMusic,
+                    setZoomItem({
+                      src: LOFT_BRAND_IMAGES.liveMusic,
                       title: t.home.pillar02Title,
                       subtitle: t.home.pillar02Desc,
-                      aspect: 'landscape',
                     })
                   }
-                  className="relative aspect-[4/3] lg:aspect-[16/11] w-full overflow-hidden bg-[#07070B] text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6EC7]"
+                  className="relative aspect-[6/5] sm:aspect-[4/3] w-full overflow-hidden bg-[#07070B] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6EC7]"
                   aria-label={t.home.pillar02Title}
                 >
                   <SafeImage
@@ -447,9 +428,9 @@ export function HomePage() {
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-[#0F101E]/85 via-[#0F101E]/15 to-transparent"
                   />
-                  <div className="pointer-events-none absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#07070B]/75 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#FF6EC7]/70 group-hover:text-[#FF85D5]">
+                  <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/80 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#FF6EC7]/70 group-hover:text-[#FF85D5]">
                     <ZoomIn className="h-3.5 w-3.5" />
-                    <span>{language === 'th' ? 'กดซูมดูภาพ' : 'Zoom'}</span>
+                    <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
                   </div>
                   <div className="absolute bottom-3.5 right-4">
                     <NeonEqualizer bars={10} height="sm" />
@@ -484,30 +465,30 @@ export function HomePage() {
             </div>
           </NeonSectionReveal>
 
-          {/* Asymmetric Bento Row 2: Match-Night Football Lounge */}
+          {/* Asymmetric Bento Row 2: Match-Night Football Lounge (Image matches Pillar 01 exact 7-col 16:9 size) */}
           <NeonSectionReveal delayMs={140}>
             <article className="mt-6 group neon-drink-card rounded-2xl grid grid-cols-1 lg:grid-cols-12 items-center overflow-hidden">
-              <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-8 lg:p-10 order-2 lg:order-1">
+              <div className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-8 order-2 lg:order-1">
                 <div>
                   <p className="font-mono-tabular text-sm tracking-wider uppercase text-[#00F5FF]">
                     {t.home.pillar03Meta}
                   </p>
-                  <h3 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-[#F8F6F0]">
+                  <h3 className="mt-2.5 font-display text-2xl sm:text-3xl font-bold text-[#F8F6F0]">
                     <span className="font-mono-tabular text-[#00F5FF] mr-2.5">
                       {t.home.pillar03Index}
                     </span>
                     {t.home.pillar03Title}
                   </h3>
-                  <p className="mt-4 text-base sm:text-lg leading-relaxed text-[#D4DAE8]">
+                  <p className="mt-3 text-base sm:text-lg leading-relaxed text-[#D4DAE8]">
                     {t.home.pillar03Desc}
                   </p>
 
                   {/* English Premier League Highlight Card */}
-                  <div className="mt-6 rounded-2xl border border-[#00F5FF]/25 bg-[#080C18]/80 p-5 sm:p-6 shadow-[0_0_28px_-14px_rgba(0,245,255,0.35)]">
-                    <p className="font-display text-xl sm:text-2xl font-bold text-[#FFB000]">
+                  <div className="mt-5 rounded-2xl border border-[#00F5FF]/25 bg-[#080C18]/80 p-4 sm:p-5 shadow-[0_0_28px_-14px_rgba(0,245,255,0.35)]">
+                    <p className="font-display text-lg sm:text-xl font-bold text-[#FFB000]">
                       {language === 'th' ? '⚽ พรีเมียร์ลีก อังกฤษ 🏆' : '⚽ English Premier League 🏆'}
                     </p>
-                    <p className="mt-2.5 text-base sm:text-lg leading-relaxed text-[#E5E9F5]">
+                    <p className="mt-2 text-sm sm:text-base leading-relaxed text-[#E5E9F5]">
                       {language === 'th'
                         ? '🔥 การแข่งขันฟุตบอลลีกสูงสุดของประเทศอังกฤษ และเป็นหนึ่งในลีกฟุตบอลที่ได้รับความนิยมมากที่สุดในโลก 🌍 มีสโมสรชั้นนำเข้าร่วมแข่งขัน 20 ทีม 🏟️ โดยแต่ละทีมต้องลงสนามพบกันทั้งเหย้าและเยือน รวม 38 นัดต่อฤดูกาล 🍻✨'
                         : "🔥 England's top-tier football division and one of the most watched leagues in the world 🌍 featuring 20 elite clubs playing home and away across 38 matchdays per season 🏟️🍻"}
@@ -515,7 +496,7 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-5 border-t border-white/[0.08]">
+                <div className="mt-6 pt-4 border-t border-white/[0.08]">
                   <Link
                     to="/events"
                     className="inline-flex items-center gap-2 text-base font-semibold text-[#00F5FF] hover:text-[#7DF7FF] transition-colors"
@@ -526,13 +507,13 @@ export function HomePage() {
                 </div>
               </div>
 
-              {/* Compact Mobile-Sized Football Banner with Tap/Click to Zoom */}
-              <div className="lg:col-span-5 px-5 pt-6 pb-2 sm:px-8 lg:p-8 order-1 lg:order-2 flex flex-col items-center justify-center">
+              {/* Football Banner sized identically to Pillar 01 (full card width on mobile, 7/12 cols on desktop, exact 16:9) */}
+              <div className="lg:col-span-7 order-1 lg:order-2 w-full">
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxPoster({
-                      image: FOOTBALL_WATCH_PARTY_POSTER.image,
+                    setZoomItem({
+                      src: FOOTBALL_WATCH_PARTY_POSTER.image,
                       title:
                         language === 'th'
                           ? FOOTBALL_WATCH_PARTY_POSTER.titleTh
@@ -541,29 +522,26 @@ export function HomePage() {
                         language === 'th'
                           ? '⚽ ชมสดทุกนัด ฟรี ได้ที่ LOFT BAR RAMA 5 · 📺 จอยักษ์กลางแจ้ง เชียร์มันส์ทุกแมตช์กับแก๊งเพื่อน 🍻'
                           : '⚽ Watch live Premier League matches free on our giant outdoor screen at LOFT BAR RAMA 5.',
-                      frameClass: FOOTBALL_WATCH_PARTY_POSTER.frameClass,
-                      aspect: 'landscape',
+                      alt: FOOTBALL_WATCH_PARTY_POSTER.alt,
                     })
                   }
-                  className="group/poster relative block w-full max-w-[360px] mx-auto overflow-hidden rounded-2xl border border-[#00F5FF]/40 bg-[#07070B] shadow-[0_18px_44px_-18px_rgba(0,0,0,0.95),0_0_28px_-12px_rgba(0,245,255,0.4)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
+                  className="group/poster relative block aspect-[16/9] w-full overflow-hidden bg-[#07070B] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
+                  aria-label={t.home.pillar03Title}
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#07070B]">
-                    <SafeImage
-                      src={FOOTBALL_WATCH_PARTY_POSTER.image}
-                      alt={FOOTBALL_WATCH_PARTY_POSTER.alt}
-                      className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/poster:scale-[1.03]"
-                    />
-                    <div className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/85 px-3 py-1 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover/poster:border-[#00F5FF] group-hover/poster:text-[#00F5FF]">
-                      <ZoomIn className="h-3.5 w-3.5" />
-                      <span>{language === 'th' ? 'กดซูมดูภาพใหญ่' : 'Tap to Zoom'}</span>
-                    </div>
+                  <SafeImage
+                    src={FOOTBALL_WATCH_PARTY_POSTER.image}
+                    alt={FOOTBALL_WATCH_PARTY_POSTER.alt}
+                    className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/poster:scale-[1.03]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-[#0D101C]/75 via-[#0D101C]/10 to-transparent"
+                  />
+                  <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/80 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover/poster:border-[#00F5FF]/70 group-hover/poster:text-[#00F5FF]">
+                    <ZoomIn className="h-3.5 w-3.5" />
+                    <span>{language === 'th' ? 'แตะซูมดูภาพ' : 'Tap to Zoom'}</span>
                   </div>
                 </button>
-                <p className="mt-2.5 text-xs sm:text-sm text-[#9BA5BC] text-center">
-                  {language === 'th'
-                    ? '🔍 แตะที่ภาพเพื่อซูมดูรายละเอียดขนาดเต็ม'
-                    : '🔍 Tap image to zoom full screen'}
-                </p>
               </div>
             </article>
           </NeonSectionReveal>
@@ -584,8 +562,8 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setLightboxPoster({
-                      image: MAIN_SIGNATURE_POSTER.image,
+                    setZoomItem({
+                      src: MAIN_SIGNATURE_POSTER.image,
                       title:
                         language === 'th'
                           ? MAIN_SIGNATURE_POSTER.titleTh
@@ -594,10 +572,10 @@ export function HomePage() {
                         language === 'th'
                           ? 'เอ็นข้อไก่ทอด ฿129 · ยำทะเลรวมมิตร ฿169 · ตำปูปลาร้า ฿79 · คอหมูย่าง ฿139 · ต้มยำหม้อไฟ ฿159'
                           : 'Fried Chicken Cartilage ฿129 · Mixed Seafood Salad ฿169 · Papaya Salad ฿79 · Grilled Pork Neck ฿139 · Tom Yum Hotpot ฿159',
-                      frameClass: MAIN_SIGNATURE_POSTER.frameClass,
+                      alt: MAIN_SIGNATURE_POSTER.alt,
                     })
                   }
-                  className="group relative block w-full overflow-hidden rounded-2xl border border-[#FF1493]/35 bg-[#090B14] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95),0_0_36px_-14px_rgba(255,20,147,0.38)] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
+                  className="group relative block w-full max-w-[330px] sm:max-w-[400px] lg:max-w-none mx-auto overflow-hidden rounded-2xl border border-[#FF1493]/35 bg-[#090B14] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.95),0_0_36px_-14px_rgba(255,20,147,0.38)] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#07070B]">
                     <SafeImage
@@ -605,9 +583,9 @@ export function HomePage() {
                       alt={MAIN_SIGNATURE_POSTER.alt}
                       className={`h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:brightness-105 ${MAIN_SIGNATURE_POSTER.frameClass}`}
                     />
-                    <div className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#07070B]/80 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#00F5FF]/60 group-hover:text-[#00F5FF]">
+                    <div className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#07070B]/82 px-3 py-1.5 text-xs font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#00F5FF]/60 group-hover:text-[#00F5FF]">
                       <ZoomIn className="h-3.5 w-3.5" />
-                      <span>{language === 'th' ? 'คลิกขยายโปสเตอร์' : 'Zoom Poster'}</span>
+                      <span>{language === 'th' ? 'แตะซูมโปสเตอร์' : 'Tap to Zoom'}</span>
                     </div>
                   </div>
                 </button>
@@ -697,19 +675,19 @@ export function HomePage() {
                   return (
                     <article
                       key={dish.id}
-                      className="group neon-menu-card flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1"
+                      className="group neon-menu-card flex flex-col overflow-hidden rounded-2xl max-w-[340px] sm:max-w-none mx-auto w-full transition-all duration-300 hover:-translate-y-1"
                     >
                       <button
                         type="button"
                         onClick={() =>
-                          setLightboxPoster({
-                            image: dish.image,
+                          setZoomItem({
+                            src: dish.image,
                             title: `${dishName} — ฿${dish.price.toLocaleString('th-TH')}`,
                             subtitle: dishDesc,
-                            frameClass: dish.frameClass,
+                            alt: `${dish.nameTh} ราคา ${dish.price} บาท LOFT BAR RAMA 5`,
                           })
                         }
-                        className="relative block aspect-[4/5] w-full overflow-hidden bg-[#07070B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
+                        className="relative block aspect-[4/5] w-full overflow-hidden bg-[#07070B] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F5FF]"
                         aria-label={`${dishName} ฿${dish.price}`}
                       >
                         <SafeImage
@@ -717,8 +695,9 @@ export function HomePage() {
                           alt={`${dish.nameTh} ราคา ${dish.price} บาท LOFT BAR RAMA 5`}
                           className={`h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:brightness-105 ${dish.frameClass}`}
                         />
-                        <div className="pointer-events-none absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#07070B]/75 text-[#F8F6F0] opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100">
-                          <ZoomIn className="h-4 w-4" />
+                        <div className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#07070B]/82 px-2.5 py-1 text-[11px] font-semibold text-[#F8F6F0] backdrop-blur-md transition-colors group-hover:border-[#00F5FF] group-hover:text-[#00F5FF]">
+                          <ZoomIn className="h-3.5 w-3.5" />
+                          <span>{language === 'th' ? 'ซูมดูภาพ' : 'Zoom'}</span>
                         </div>
                       </button>
 
@@ -822,7 +801,7 @@ export function HomePage() {
                         href={settings.facebook_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex w-fit items-center gap-2 rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/18 px-4 py-2.5 text-sm sm:text-base font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/30 hover:text-white transition-colors"
+                        className="inline-flex w-full sm:w-fit items-center gap-2 rounded-xl border border-[#1877F2]/50 bg-[#1877F2]/16 px-4 py-2.5 text-sm sm:text-base font-semibold text-[#8DC5FF] hover:bg-[#1877F2]/28 hover:text-white transition-colors"
                       >
                         <Facebook className="h-4 w-4 text-[#3B96FF] shrink-0" />
                         <span>
@@ -837,10 +816,14 @@ export function HomePage() {
                       href={settings.instagram_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex w-fit items-center gap-2 text-sm sm:text-base font-semibold text-[#FF85D5] hover:text-white transition-colors"
+                      className="inline-flex w-full sm:w-fit items-center gap-2 rounded-xl border border-[#FF1493]/50 bg-[#FF1493]/16 px-4 py-2.5 text-sm sm:text-base font-semibold text-[#FF9BD9] hover:bg-[#FF1493]/28 hover:text-white transition-colors"
                     >
-                      <Instagram className="h-4 w-4 shrink-0" />
-                      <span>{t.home.visitInstagramCta} · @loftbarrama5</span>
+                      <Instagram className="h-4 w-4 text-[#FF6EC7] shrink-0" />
+                      <span>
+                        {language === 'th'
+                          ? 'ติดตาม Instagram · @loftbarrama5'
+                          : 'Follow Instagram · @loftbarrama5'}
+                      </span>
                       <ArrowUpRight className="h-4 w-4 shrink-0" />
                     </a>
                   </div>
@@ -851,61 +834,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Fullscreen Lightbox for Zone Photos & Signature Dish Posters */}
-      {lightboxPoster && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxPoster.title}
-          onClick={() => setLightboxPoster(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060B]/92 p-4 sm:p-6 backdrop-blur-md"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0B0E1A] shadow-[0_30px_90px_rgba(0,0,0,0.95)] ${
-              lightboxPoster.aspect === 'landscape' ? 'max-w-4xl' : 'max-w-lg'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxPoster(null)}
-              aria-label={language === 'th' ? 'ปิดภาพขยาย' : 'Close poster preview'}
-              className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[#07070B]/85 text-[#F8F6F0] hover:border-[#00F5FF] hover:text-[#00F5FF] transition-colors cursor-pointer"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            {lightboxPoster.aspect === 'landscape' ? (
-              <div className="relative w-full max-h-[78vh] overflow-hidden bg-[#07070B] flex items-center justify-center">
-                <SafeImage
-                  src={lightboxPoster.image}
-                  alt={lightboxPoster.title}
-                  className="max-h-[78vh] w-full object-contain"
-                />
-              </div>
-            ) : (
-              <div className="relative aspect-[4/5] w-full max-h-[75vh] overflow-hidden bg-[#07070B]">
-                <SafeImage
-                  src={lightboxPoster.image}
-                  alt={lightboxPoster.title}
-                  className={`h-full w-full object-cover ${lightboxPoster.frameClass ?? 'object-center'}`}
-                />
-              </div>
-            )}
-
-            <div className="p-5 border-t border-white/10">
-              <p className="font-display text-lg sm:text-xl font-bold text-[#F8F6F0]">
-                {lightboxPoster.title}
-              </p>
-              {lightboxPoster.subtitle && (
-                <p className="mt-1.5 text-sm sm:text-base leading-relaxed text-[#D4DAE8]">
-                  {lightboxPoster.subtitle}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Interactive Zoomable Image Viewer (Pinch / Double-tap / +/- / Drag) */}
+      <ImageZoomModal item={zoomItem} onClose={() => setZoomItem(null)} />
     </div>
   );
 }
