@@ -15,8 +15,6 @@ DROP TABLE IF EXISTS roles;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS system_security_settings;
 
-PRAGMA foreign_keys = ON;
-
 -- 1. USERS
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
