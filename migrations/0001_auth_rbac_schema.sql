@@ -1,20 +1,3 @@
--- ===== RESET (ลบตารางลูกก่อนตารางแม่) =====
-DROP TABLE IF EXISTS audit_log;
-DROP TABLE IF EXISTS audit_logs;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS user_roles;
-DROP TABLE IF EXISTS role_permissions;
-DROP TABLE IF EXISTS customer_profiles;
-DROP TABLE IF EXISTS bookings;
-DROP TABLE IF EXISTS user_notifications;
-DROP TABLE IF EXISTS email_verification_tokens;
-DROP TABLE IF EXISTS password_reset_tokens;
-DROP TABLE IF EXISTS login_attempts;
-DROP TABLE IF EXISTS permissions;
-DROP TABLE IF EXISTS roles;
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS system_security_settings;
-
 -- 1. USERS
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
@@ -40,7 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
 CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
 
--- 2. ROLES (7 ระดับ)
+-- 2. ROLES
 CREATE TABLE roles (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE CHECK (code IN ('GUEST', 'CUSTOMER', 'STAFF', 'EDITOR', 'MANAGER', 'ADMIN', 'SUPER_ADMIN')),
@@ -55,7 +38,7 @@ CREATE TABLE roles (
 CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(code);
 CREATE INDEX IF NOT EXISTS idx_roles_level ON roles(hierarchy_level);
 
--- 3. PERMISSIONS (9 สิทธิ์)
+-- 3. PERMISSIONS
 CREATE TABLE permissions (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE CHECK (code IN (
@@ -249,61 +232,35 @@ CREATE TABLE system_security_settings (
 
 -- ===== SEED: 7 ROLES =====
 INSERT OR IGNORE INTO roles (id, code, name, description, hierarchy_level, is_system) VALUES
-  ('role_guest', 'GUEST', 'Guest', 'อ่านข้อมูลสาธารณะบนเว็บไซต์ (เมนู โปรโมชั่น แกลเลอรี และคำนวณงบ)', 1, 1),
+  ('role_guest', 'GUEST', 'Guest', 'อ่านข้อมูลสาธารณะบนเว็บไซต์', 1, 1),
   ('role_customer', 'CUSTOMER', 'Customer', 'สมาชิกทั่วไป จัดการบัญชีตัวเอง จองโต๊ะ ดูประวัติและแต้มสะสม', 2, 1),
   ('role_staff', 'STAFF', 'Staff', 'พนักงานหน้าร้าน ดูรายการและจัดการงานตามที่ได้รับมอบหมาย', 3, 1),
   ('role_editor', 'EDITOR', 'Editor', 'ผู้ดูแลเนื้อหา จัดการเมนูอาหาร รูปภาพ และข่าวสารโปรโมชั่น', 4, 1),
   ('role_manager', 'MANAGER', 'Manager', 'ผู้จัดการร้าน จัดการลูกค้า การจองโต๊ะ โปรโมชั่น และอนุมัติรายการ', 5, 1),
   ('role_admin', 'ADMIN', 'Admin', 'ผู้ดูแลระบบ จัดการสมาชิก รายงาน และสิทธิ์ตามที่ได้รับมอบหมาย', 6, 1),
-  ('role_super_admin', 'SUPER_ADMIN', 'Super Admin', 'ผู้ควบคุมระบบสูงสุด จัดการทุกบทบาท สิทธิ์ การตั้งค่าความปลอดภัย และ Audit Logs', 7, 1);
+  ('role_super_admin', 'SUPER_ADMIN', 'Super Admin', 'ผู้ควบคุมระบบสูงสุด จัดการทุกบทบาท สิทธิ์ และการตั้งค่าความปลอดภัย', 7, 1);
 
 -- ===== SEED: 9 PERMISSIONS =====
 INSERT OR IGNORE INTO permissions (id, code, name, description, category) VALUES
-  ('perm_view', 'view', 'View', 'เปิดดูข้อมูลแดชบอร์ด รายงาน รายการจอง และข้อมูลระบบ', 'core'),
-  ('perm_create', 'create', 'Create', 'สร้างรายการใหม่ เช่น เมนู โปรโมชั่น การจอง หรือประกาศ', 'core'),
-  ('perm_edit', 'edit', 'Edit', 'แก้ไขข้อมูลเมนู เนื้อหา โปรโมชั่น และข้อมูลรายการ', 'core'),
-  ('perm_delete', 'delete', 'Delete', 'ลบรายการข้อมูลที่ไม่ใช้งานในระบบ', 'core'),
-  ('perm_approve', 'approve', 'Approve', 'อนุมัติการจองโต๊ะ โปรโมชั่น และรายการคำขอสำคัญ', 'operations'),
-  ('perm_export', 'export', 'Export', 'ส่งออกรายงานข้อมูลสมาชิก การจอง และ Audit Logs', 'operations'),
-  ('perm_manage_users', 'manage_users', 'Manage Users', 'จัดการบัญชีสมาชิก แก้ไข ระงับ เปิดใช้งาน และรีเซ็ตรหัสผ่าน', 'governance'),
-  ('perm_manage_roles', 'manage_roles', 'Manage Roles', 'กำหนดบทบาทและปรับตาราง Permission Matrix ระดับระบบ', 'governance'),
-  ('perm_manage_settings', 'manage_settings', 'Manage Settings', 'ตั้งค่าความปลอดภัย อัตราการล็อกอิน และนโยบายระบบหลัก', 'governance');
+  ('perm_view', 'view', 'View', 'เปิดดูข้อมูลแดชบอร์ด รายงาน และข้อมูลระบบ', 'core'),
+  ('perm_create', 'create', 'Create', 'สร้างรายการใหม่', 'core'),
+  ('perm_edit', 'edit', 'Edit', 'แก้ไขข้อมูล', 'core'),
+  ('perm_delete', 'delete', 'Delete', 'ลบรายการข้อมูล', 'core'),
+  ('perm_approve', 'approve', 'Approve', 'อนุมัติรายการ', 'operations'),
+  ('perm_export', 'export', 'Export', 'ส่งออกรายงาน', 'operations'),
+  ('perm_manage_users', 'manage_users', 'Manage Users', 'จัดการบัญชีสมาชิก', 'governance'),
+  ('perm_manage_roles', 'manage_roles', 'Manage Roles', 'กำหนดบทบาทและสิทธิ์', 'governance'),
+  ('perm_manage_settings', 'manage_settings', 'Manage Settings', 'ตั้งค่าความปลอดภัยของระบบ', 'governance');
 
 -- ===== SEED: RBAC MATRIX (33 แถว) =====
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES
   ('role_guest', 'perm_view'),
-  ('role_customer', 'perm_view'),
-  ('role_customer', 'perm_create'),
-  ('role_customer', 'perm_edit'),
-  ('role_staff', 'perm_view'),
-  ('role_staff', 'perm_create'),
-  ('role_staff', 'perm_edit'),
-  ('role_editor', 'perm_view'),
-  ('role_editor', 'perm_create'),
-  ('role_editor', 'perm_edit'),
-  ('role_editor', 'perm_delete'),
-  ('role_manager', 'perm_view'),
-  ('role_manager', 'perm_create'),
-  ('role_manager', 'perm_edit'),
-  ('role_manager', 'perm_delete'),
-  ('role_manager', 'perm_approve'),
-  ('role_manager', 'perm_export'),
-  ('role_admin', 'perm_view'),
-  ('role_admin', 'perm_create'),
-  ('role_admin', 'perm_edit'),
-  ('role_admin', 'perm_delete'),
-  ('role_admin', 'perm_approve'),
-  ('role_admin', 'perm_export'),
-  ('role_admin', 'perm_manage_users'),
-  ('role_super_admin', 'perm_view'),
-  ('role_super_admin', 'perm_create'),
-  ('role_super_admin', 'perm_edit'),
-  ('role_super_admin', 'perm_delete'),
-  ('role_super_admin', 'perm_approve'),
-  ('role_super_admin', 'perm_export'),
-  ('role_super_admin', 'perm_manage_users'),
-  ('role_super_admin', 'perm_manage_roles'),
-  ('role_super_admin', 'perm_manage_settings');
+  ('role_customer', 'perm_view'), ('role_customer', 'perm_create'), ('role_customer', 'perm_edit'),
+  ('role_staff', 'perm_view'), ('role_staff', 'perm_create'), ('role_staff', 'perm_edit'),
+  ('role_editor', 'perm_view'), ('role_editor', 'perm_create'), ('role_editor', 'perm_edit'), ('role_editor', 'perm_delete'),
+  ('role_manager', 'perm_view'), ('role_manager', 'perm_create'), ('role_manager', 'perm_edit'), ('role_manager', 'perm_delete'), ('role_manager', 'perm_approve'), ('role_manager', 'perm_export'),
+  ('role_admin', 'perm_view'), ('role_admin', 'perm_create'), ('role_admin', 'perm_edit'), ('role_admin', 'perm_delete'), ('role_admin', 'perm_approve'), ('role_admin', 'perm_export'), ('role_admin', 'perm_manage_users'),
+  ('role_super_admin', 'perm_view'), ('role_super_admin', 'perm_create'), ('role_super_admin', 'perm_edit'), ('role_super_admin', 'perm_delete'), ('role_super_admin', 'perm_approve'), ('role_super_admin', 'perm_export'), ('role_super_admin', 'perm_manage_users'), ('role_super_admin', 'perm_manage_roles'), ('role_super_admin', 'perm_manage_settings');
 
 -- ===== SEED: DEFAULT POLICIES =====
 INSERT OR IGNORE INTO system_security_settings (key, value) VALUES
