@@ -1,21 +1,21 @@
-PRAGMA foreign_keys = ON;
-
--- RESET: ลบตารางเดิมที่โครงผิด (ว่าง/มีแต่ seed) แล้วสร้างใหม่
+-- ===== RESET (ลบตารางลูกก่อนตารางแม่) =====
 DROP TABLE IF EXISTS audit_log;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS sessions;
 DROP TABLE IF EXISTS user_roles;
 DROP TABLE IF EXISTS role_permissions;
-DROP TABLE IF EXISTS permissions;
-DROP TABLE IF EXISTS roles;
-DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS customer_profiles;
 DROP TABLE IF EXISTS bookings;
 DROP TABLE IF EXISTS user_notifications;
-DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS email_verification_tokens;
 DROP TABLE IF EXISTS password_reset_tokens;
+DROP TABLE IF EXISTS login_attempts;
+DROP TABLE IF EXISTS permissions;
+DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS system_security_settings;
+
+PRAGMA foreign_keys = ON;
 
 -- 1. USERS
 CREATE TABLE users (
@@ -37,10 +37,10 @@ CREATE TABLE users (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_users_username ON users(username);
-CREATE INDEX idx_users_status ON users(status);
-CREATE INDEX idx_users_created_at ON users(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
+CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
 
 -- 2. ROLES (7 ระดับ)
 CREATE TABLE roles (
@@ -54,8 +54,8 @@ CREATE TABLE roles (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-CREATE INDEX idx_roles_code ON roles(code);
-CREATE INDEX idx_roles_level ON roles(hierarchy_level);
+CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(code);
+CREATE INDEX IF NOT EXISTS idx_roles_level ON roles(hierarchy_level);
 
 -- 3. PERMISSIONS (9 สิทธิ์)
 CREATE TABLE permissions (
@@ -70,7 +70,7 @@ CREATE TABLE permissions (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-CREATE INDEX idx_permissions_code ON permissions(code);
+CREATE INDEX IF NOT EXISTS idx_permissions_code ON permissions(code);
 
 -- 4. ROLE_PERMISSIONS
 CREATE TABLE role_permissions (
@@ -83,8 +83,8 @@ CREATE TABLE role_permissions (
   FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_role_permissions_role ON role_permissions(role_id);
-CREATE INDEX idx_role_permissions_perm ON role_permissions(permission_id);
+CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_id);
+CREATE INDEX IF NOT EXISTS idx_role_permissions_perm ON role_permissions(permission_id);
 
 -- 5. USER_ROLES
 CREATE TABLE user_roles (
@@ -97,8 +97,8 @@ CREATE TABLE user_roles (
   FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_user_roles_user ON user_roles(user_id);
-CREATE INDEX idx_user_roles_role ON user_roles(role_id);
+CREATE INDEX IF NOT EXISTS idx_user_roles_user ON user_roles(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles(role_id);
 
 -- 6. SESSIONS
 CREATE TABLE sessions (
@@ -116,10 +116,10 @@ CREATE TABLE sessions (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_sessions_token_hash ON sessions(token_hash);
-CREATE INDEX idx_sessions_user_id ON sessions(user_id);
-CREATE INDEX idx_sessions_expires_at ON sessions(expires_at);
-CREATE INDEX idx_sessions_active ON sessions(revoked_at, expires_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_token_hash ON sessions(token_hash);
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_sessions_active ON sessions(revoked_at, expires_at);
 
 -- 7. EMAIL_VERIFICATION_TOKENS
 CREATE TABLE email_verification_tokens (
@@ -132,8 +132,8 @@ CREATE TABLE email_verification_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_email_verify_token_hash ON email_verification_tokens(token_hash);
-CREATE INDEX idx_email_verify_user ON email_verification_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_email_verify_token_hash ON email_verification_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_email_verify_user ON email_verification_tokens(user_id);
 
 -- 8. PASSWORD_RESET_TOKENS
 CREATE TABLE password_reset_tokens (
@@ -147,8 +147,8 @@ CREATE TABLE password_reset_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_pwd_reset_token_hash ON password_reset_tokens(token_hash);
-CREATE INDEX idx_pwd_reset_user ON password_reset_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_pwd_reset_token_hash ON password_reset_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_pwd_reset_user ON password_reset_tokens(user_id);
 
 -- 9. LOGIN_ATTEMPTS
 CREATE TABLE login_attempts (
@@ -161,8 +161,8 @@ CREATE TABLE login_attempts (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
-CREATE INDEX idx_login_attempts_identifier_time ON login_attempts(identifier, created_at DESC);
-CREATE INDEX idx_login_attempts_ip_time ON login_attempts(ip_address, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_identifier_time ON login_attempts(identifier, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, created_at DESC);
 
 -- 10. AUDIT_LOGS
 CREATE TABLE audit_logs (
@@ -181,10 +181,10 @@ CREATE TABLE audit_logs (
   FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at DESC);
-CREATE INDEX idx_audit_logs_actor ON audit_logs(actor_user_id);
-CREATE INDEX idx_audit_logs_severity ON audit_logs(severity);
-CREATE INDEX idx_audit_logs_action ON audit_logs(action);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_severity ON audit_logs(severity);
+CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 
 -- 11. USER_NOTIFICATIONS
 CREATE TABLE user_notifications (
@@ -199,8 +199,8 @@ CREATE TABLE user_notifications (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_user_notifications_user ON user_notifications(user_id, created_at DESC);
-CREATE INDEX idx_user_notifications_unread ON user_notifications(user_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_unread ON user_notifications(user_id, is_read);
 
 -- 12. CUSTOMER_PROFILES
 CREATE TABLE customer_profiles (
@@ -237,9 +237,9 @@ CREATE TABLE bookings (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_bookings_user ON bookings(user_id, created_at DESC);
-CREATE INDEX idx_bookings_date ON bookings(booking_date DESC);
-CREATE INDEX idx_bookings_status ON bookings(status);
+CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(booking_date DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
 
 -- 14. SYSTEM_SECURITY_SETTINGS
 CREATE TABLE system_security_settings (
@@ -271,7 +271,7 @@ INSERT OR IGNORE INTO permissions (id, code, name, description, category) VALUES
   ('perm_manage_roles', 'manage_roles', 'Manage Roles', 'กำหนดบทบาทและปรับตาราง Permission Matrix ระดับระบบ', 'governance'),
   ('perm_manage_settings', 'manage_settings', 'Manage Settings', 'ตั้งค่าความปลอดภัย อัตราการล็อกอิน และนโยบายระบบหลัก', 'governance');
 
--- ===== SEED: RBAC MATRIX =====
+-- ===== SEED: RBAC MATRIX (33 แถว) =====
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES
   ('role_guest', 'perm_view'),
   ('role_customer', 'perm_view'),
