@@ -2,7 +2,7 @@
 #
 # Option A (All-in-One Cloudflare Worker serving SPA + /api/*):
 #   1. npm run build
-#   2. npx wrangler d1 migrations apply loftbar_rama5_auth --remote
+#   2. npx wrangler d1 migrations apply loft-bar-db --remote
 #   3. npx wrangler deploy
 #
 # Option B (Cloudflare Pages + Pages Functions + D1):
@@ -10,7 +10,7 @@
 #   Build output directory: dist
 #   Bind D1 database as variable name `DB` in Cloudflare Pages Settings -> Functions -> Bindings
 
-name = "loftbar-rama5"
+name = "loft-bar-rama-5"
 main = "workers/auth-worker.ts"
 compatibility_date = "2025-02-01"
 compatibility_flags = ["nodejs_compat"]
@@ -26,9 +26,8 @@ enabled = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "loftbar_rama5_auth"
-database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
-migrations_dir = "migrations"
+database_name = "loft-bar-db"
+database_id = "7fcb7f4c-50e8-4b24-a88e-185090b7bedf"
 
 [vars]
 APP_NAME = "LOFT BAR RAMA 5"
