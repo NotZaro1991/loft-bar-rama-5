@@ -486,7 +486,7 @@ export async function handleAuthApiRequest(
   // 4. LOGIN (CUSTOMER & SEPARATE ADMIN LOGIN WITH RATE LIMIT + LOCKOUT + 2FA)
   // ==========================================================================
 
-  if ((path === '' || path === '/api/auth/admin/login') && method === 'POST') {
+    if ((path === '/api/auth/login' || path === '/api/auth/admin/login') && method === 'POST') {
     const isAdminLogin = path === '/api/auth/admin/login';
     const scope = isAdminLogin ? 'admin' : 'customer';
 
@@ -1829,7 +1829,7 @@ export async function handleAuthApiRequest(
         title: 'ผู้ดูแลระบบได้ออกรหัสรีเซ็ตรหัสผ่านให้บัญชีของคุณ',
         message: 'กรุณาตั้งรหัสผ่านใหม่ผ่านหน้า /forgot-password ด้วยรหัสรีเซ็ตที่ได้รับจากผู้ดูแลระบบ',
         category: 'security',
-        actionUrl: '/
+    actionUrl: '/forgot-password',
       });
 
       await writeAuditLog(db, {
@@ -2443,7 +2443,7 @@ export async function handleAuthApiRequest(
       const offset = (page - 1) * pageSize;
 
       const whereClauses: string[] = [];
-      const bindings: unknown[] = [];
+      const bindings: (string | number)[] = [];
 
       if (search) {
         whereClauses.push('(LOWER(actor_username) LIKE ? OR LOWER(action) LIKE ? OR LOWER(resource_type) LIKE ? OR LOWER(details_json) LIKE ?)');
