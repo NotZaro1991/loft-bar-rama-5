@@ -1,5 +1,5 @@
 -- 1. USERS
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_users_status ON users(status);
 CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
 
 -- 2. ROLES
-CREATE TABLE roles (
+CREATE TABLE IF NOT EXISTS roles (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE CHECK (code IN ('GUEST', 'CUSTOMER', 'STAFF', 'EDITOR', 'MANAGER', 'ADMIN', 'SUPER_ADMIN')),
   name TEXT NOT NULL,
@@ -39,7 +39,7 @@ CREATE INDEX IF NOT EXISTS idx_roles_code ON roles(code);
 CREATE INDEX IF NOT EXISTS idx_roles_level ON roles(hierarchy_level);
 
 -- 3. PERMISSIONS
-CREATE TABLE permissions (
+CREATE TABLE IF NOT EXISTS permissions (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE CHECK (code IN (
     'view', 'create', 'edit', 'delete', 'approve', 'export',
@@ -54,7 +54,7 @@ CREATE TABLE permissions (
 CREATE INDEX IF NOT EXISTS idx_permissions_code ON permissions(code);
 
 -- 4. ROLE_PERMISSIONS
-CREATE TABLE role_permissions (
+CREATE TABLE IF NOT EXISTS role_permissions (
   role_id TEXT NOT NULL,
   permission_id TEXT NOT NULL,
   granted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -68,7 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_role_permissions_role ON role_permissions(role_id
 CREATE INDEX IF NOT EXISTS idx_role_permissions_perm ON role_permissions(permission_id);
 
 -- 5. USER_ROLES
-CREATE TABLE user_roles (
+CREATE TABLE IF NOT EXISTS user_roles (
   user_id TEXT NOT NULL,
   role_id TEXT NOT NULL,
   assigned_by TEXT,
@@ -82,7 +82,7 @@ CREATE INDEX IF NOT EXISTS idx_user_roles_user ON user_roles(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_roles_role ON user_roles(role_id);
 
 -- 6. SESSIONS
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
@@ -103,7 +103,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_active ON sessions(revoked_at, expires_at);
 
 -- 7. EMAIL_VERIFICATION_TOKENS
-CREATE TABLE email_verification_tokens (
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
@@ -117,7 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_email_verify_token_hash ON email_verification_tok
 CREATE INDEX IF NOT EXISTS idx_email_verify_user ON email_verification_tokens(user_id);
 
 -- 8. PASSWORD_RESET_TOKENS
-CREATE TABLE password_reset_tokens (
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,
@@ -132,7 +132,7 @@ CREATE INDEX IF NOT EXISTS idx_pwd_reset_token_hash ON password_reset_tokens(tok
 CREATE INDEX IF NOT EXISTS idx_pwd_reset_user ON password_reset_tokens(user_id);
 
 -- 9. LOGIN_ATTEMPTS
-CREATE TABLE login_attempts (
+CREATE TABLE IF NOT EXISTS login_attempts (
   id TEXT PRIMARY KEY,
   identifier TEXT NOT NULL,
   ip_address TEXT,
@@ -146,7 +146,7 @@ CREATE INDEX IF NOT EXISTS idx_login_attempts_identifier_time ON login_attempts(
 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip_time ON login_attempts(ip_address, created_at DESC);
 
 -- 10. AUDIT_LOGS
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
   id TEXT PRIMARY KEY,
   actor_user_id TEXT,
   actor_username TEXT NOT NULL DEFAULT 'system',
@@ -168,7 +168,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_severity ON audit_logs(severity);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON audit_logs(action);
 
 -- 11. USER_NOTIFICATIONS
-CREATE TABLE user_notifications (
+CREATE TABLE IF NOT EXISTS user_notifications (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   title TEXT NOT NULL,
@@ -184,7 +184,7 @@ CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications(use
 CREATE INDEX IF NOT EXISTS idx_user_notifications_unread ON user_notifications(user_id, is_read);
 
 -- 12. CUSTOMER_PROFILES
-CREATE TABLE customer_profiles (
+CREATE TABLE IF NOT EXISTS customer_profiles (
   user_id TEXT PRIMARY KEY,
   phone TEXT NOT NULL DEFAULT '',
   avatar_url TEXT NOT NULL DEFAULT '',
@@ -200,7 +200,7 @@ CREATE TABLE customer_profiles (
 );
 
 -- 13. BOOKINGS
-CREATE TABLE bookings (
+CREATE TABLE IF NOT EXISTS bookings (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL,
   guest_name TEXT NOT NULL,
@@ -223,7 +223,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings(booking_date DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status);
 
 -- 14. SYSTEM_SECURITY_SETTINGS
-CREATE TABLE system_security_settings (
+CREATE TABLE IF NOT EXISTS system_security_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
   updated_by TEXT,
