@@ -219,6 +219,11 @@ async function startServer() {
         etag: true,
       })
     );
+    // Never fall through to index.html for missing JS/CSS/media assets; return 404 so stale tabs reload cleanly.
+    app.use('/assets', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).type('text/plain').send('Asset not found');
+    });
     app.use(
       '/src/assets',
       express.static(path.join(distDir, 'src', 'assets'), {
@@ -229,7 +234,7 @@ async function startServer() {
     app.use(express.static(distDir, { index: false, maxAge: '1h', etag: true }));
     app.get('*', (_req, res) => {
       if (fs.existsSync(distIndexHtml)) {
-        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.sendFile(distIndexHtml);
       } else {
         res.status(404).send('Build output not found. Run npm run build first.');

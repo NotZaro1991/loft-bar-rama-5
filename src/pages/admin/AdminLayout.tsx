@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -29,66 +29,67 @@ import { BackButton } from '../../components/ui/PageBackBar';
 import { useAuth } from '../../context/AuthContext';
 import { useCosting } from '../../context/CostingContext';
 import { useSessionAuth } from '../../context/SessionAuthContext';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { AdminLoginPage } from './AdminLoginPage';
 
-const AdminAlertsPanel = lazy(() =>
+const AdminAlertsPanel = lazyWithRetry(() =>
   import('./AdminAlertsPanel').then((m) => ({ default: m.AdminAlertsPanel }))
 );
-const AdminAuditLogsPanel = lazy(() =>
+const AdminAuditLogsPanel = lazyWithRetry(() =>
   import('./AdminAuditAndSecurityPanel').then((m) => ({ default: m.AdminAuditLogsPanel }))
 );
-const AdminSecuritySettingsPanel = lazy(() =>
+const AdminSecuritySettingsPanel = lazyWithRetry(() =>
   import('./AdminAuditAndSecurityPanel').then((m) => ({ default: m.AdminSecuritySettingsPanel }))
 );
-const AdminBudgetsPanel = lazy(() =>
+const AdminBudgetsPanel = lazyWithRetry(() =>
   import('./AdminBudgetsPanel').then((m) => ({ default: m.AdminBudgetsPanel }))
 );
-const AdminCategoriesPanel = lazy(() =>
+const AdminCategoriesPanel = lazyWithRetry(() =>
   import('./AdminCategoriesPanel').then((m) => ({ default: m.AdminCategoriesPanel }))
 );
-const AdminDashboardOverview = lazy(() =>
+const AdminDashboardOverview = lazyWithRetry(() =>
   import('./AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview }))
 );
-const AdminExportPanel = lazy(() =>
+const AdminExportPanel = lazyWithRetry(() =>
   import('./AdminImportExportPanel').then((m) => ({ default: m.AdminExportPanel }))
 );
-const AdminImportPanel = lazy(() =>
+const AdminImportPanel = lazyWithRetry(() =>
   import('./AdminImportExportPanel').then((m) => ({ default: m.AdminImportPanel }))
 );
-const AdminIngredientsPanel = lazy(() =>
+const AdminIngredientsPanel = lazyWithRetry(() =>
   import('./AdminIngredientsPanel').then((m) => ({ default: m.AdminIngredientsPanel }))
 );
-const AdminProductsPanel = lazy(() =>
+const AdminProductsPanel = lazyWithRetry(() =>
   import('./AdminProductsPanel').then((m) => ({ default: m.AdminProductsPanel }))
 );
-const AdminProfitAnalyticsPanel = lazy(() =>
+const AdminProfitAnalyticsPanel = lazyWithRetry(() =>
   import('./AdminProfitAnalyticsPanel').then((m) => ({ default: m.AdminProfitAnalyticsPanel }))
 );
-const AdminImagesPanel = lazy(() =>
+const AdminImagesPanel = lazyWithRetry(() =>
   import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminImagesPanel }))
 );
-const AdminPromotionsPanel = lazy(() =>
+const AdminPromotionsPanel = lazyWithRetry(() =>
   import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminPromotionsPanel }))
 );
-const AdminRbacUsersPanel = lazy(() =>
+const AdminRbacUsersPanel = lazyWithRetry(() =>
   import('./AdminRbacUsersPanel').then((m) => ({ default: m.AdminRbacUsersPanel }))
 );
-const AdminRecipesPanel = lazy(() =>
+const AdminRecipesPanel = lazyWithRetry(() =>
   import('./AdminRecipesPanel').then((m) => ({ default: m.AdminRecipesPanel }))
 );
-const AdminPermissionsMatrixPanel = lazy(() =>
+const AdminPermissionsMatrixPanel = lazyWithRetry(() =>
   import('./AdminRolesPermissionsPanel').then((m) => ({ default: m.AdminPermissionsMatrixPanel }))
 );
-const AdminRolesPanel = lazy(() =>
+const AdminRolesPanel = lazyWithRetry(() =>
   import('./AdminRolesPermissionsPanel').then((m) => ({ default: m.AdminRolesPanel }))
 );
-const AdminSecurityDashboardPanel = lazy(() =>
+const AdminSecurityDashboardPanel = lazyWithRetry(() =>
   import('./AdminSecurityDashboardPanel').then((m) => ({ default: m.AdminSecurityDashboardPanel }))
 );
-const AdminActivityLogsPanel = lazy(() =>
+const AdminActivityLogsPanel = lazyWithRetry(() =>
   import('./AdminUsersLogsSettingsPanel').then((m) => ({ default: m.AdminActivityLogsPanel }))
 );
-const LegacyFirebaseStaffPanel = lazy(() =>
+const LegacyFirebaseStaffPanel = lazyWithRetry(() =>
   import('./AdminUsersLogsSettingsPanel').then((m) => ({ default: m.AdminUsersPanel }))
 );
 

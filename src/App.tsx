@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BackgroundMusicPlayer } from './components/audio/BackgroundMusicPlayer';
 import { PublicLayout } from './components/layout/PublicLayout';
@@ -11,59 +11,56 @@ import { LanguageProvider } from './context/LanguageContext';
 import { SessionAuthProvider } from './context/SessionAuthContext';
 import { SiteConfigProvider } from './context/SiteConfigContext';
 import { HomePage } from './pages/HomePage';
+import { CustomerLoginPage } from './pages/auth/CustomerLoginPage';
+import { CustomerRegisterPage } from './pages/auth/CustomerRegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
-// Code-split all secondary pages & admin modules so initial load only requests
-// the active route instead of firing 100+ simultaneous module requests.
-const MenuPage = lazy(() => import('./pages/MenuPage').then((m) => ({ default: m.MenuPage })));
-const BudgetCalculatorPage = lazy(() =>
+// Code-split secondary pages & admin modules with automatic stale-chunk reload recovery.
+const MenuPage = lazyWithRetry(() =>
+  import('./pages/MenuPage').then((m) => ({ default: m.MenuPage }))
+);
+const BudgetCalculatorPage = lazyWithRetry(() =>
   import('./pages/BudgetCalculatorPage').then((m) => ({ default: m.BudgetCalculatorPage }))
 );
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
-const GalleryPage = lazy(() =>
+const AboutPage = lazyWithRetry(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const GalleryPage = lazyWithRetry(() =>
   import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage }))
 );
-const EventsPage = lazy(() =>
+const EventsPage = lazyWithRetry(() =>
   import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
 );
-const ContactPage = lazy(() =>
+const ContactPage = lazyWithRetry(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
 
-const CustomerLoginPage = lazy(() =>
-  import('./pages/auth/CustomerLoginPage').then((m) => ({ default: m.CustomerLoginPage }))
-);
-const CustomerRegisterPage = lazy(() =>
-  import('./pages/auth/CustomerRegisterPage').then((m) => ({ default: m.CustomerRegisterPage }))
-);
-const ForgotPasswordPage = lazy(() =>
-  import('./pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
-);
-
-const CustomerPortalLayout = lazy(() =>
+const CustomerPortalLayout = lazyWithRetry(() =>
   import('./pages/customer/CustomerPortalLayout').then((m) => ({
     default: m.CustomerPortalLayout,
   }))
 );
-const CustomerDashboardPage = lazy(() =>
+const CustomerDashboardPage = lazyWithRetry(() =>
   import('./pages/customer/CustomerDashboardPage').then((m) => ({
     default: m.CustomerDashboardPage,
   }))
 );
-const CustomerProfilePage = lazy(() =>
+const CustomerProfilePage = lazyWithRetry(() =>
   import('./pages/customer/CustomerProfilePage').then((m) => ({
     default: m.CustomerProfilePage,
   }))
 );
-const CustomerHistoryPage = lazy(() =>
+const CustomerHistoryPage = lazyWithRetry(() =>
   import('./pages/customer/CustomerHistoryPage').then((m) => ({
     default: m.CustomerHistoryPage,
   }))
 );
 
-const AdminLoginPage = lazy(() =>
+const AdminLoginPage = lazyWithRetry(() =>
   import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
 );
-const AdminLayout = lazy(() =>
+const AdminLayout = lazyWithRetry(() =>
   import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
 

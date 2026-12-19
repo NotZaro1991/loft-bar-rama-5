@@ -1,6 +1,7 @@
 import React from 'react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import { Language } from '../../types/domain';
+import { isDynamicImportError, recoverFromStaleChunk } from '../../utils/lazyWithRetry';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -20,6 +21,9 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error): void {
+    if (isDynamicImportError(error) && recoverFromStaleChunk()) {
+      return;
+    }
     console.error('LOFT BAR UI rendering error:', error);
   }
 
