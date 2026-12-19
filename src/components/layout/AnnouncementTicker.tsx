@@ -67,7 +67,7 @@ export function AnnouncementTicker() {
     <div
       role="region"
       aria-label={t.ticker.label}
-      className="relative loft-ticker-neon-bar text-[#F8F6F0]"
+      className="sticky top-[72px] z-[38] w-full loft-ticker-neon-bar text-[#F8F6F0]"
     >
       <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-5 sm:px-8 lg:px-10 h-11">
         {/* Announcement Track */}

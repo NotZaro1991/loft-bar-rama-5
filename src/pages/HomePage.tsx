@@ -118,8 +118,11 @@ export function HomePage() {
 
   return (
     <div className="relative isolate bg-transparent">
-      {/* Homepage-Only Fixed Background Layer (Never rendered on subpages) */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-30 overflow-hidden">
+      {/* Homepage-Only Fixed Background Layer (Starts cleanly below Navbar + Ticker so ticker never overlaps background) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-[116px] bottom-0 -z-30 overflow-hidden bg-[#07070B]"
+      >
         <img
           src={HOMEPAGE_BG_IMAGE}
           alt=""

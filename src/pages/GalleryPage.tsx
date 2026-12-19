@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   Film,
   Image as ImageIcon,
   ImagePlus,
   Layers,
   Link2,
+  Pencil,
   Play,
   Plus,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -14,6 +17,8 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { useSessionAuth } from '../context/SessionAuthContext';
+import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ImageZoomModal } from '../components/ui/ImageZoomModal';
@@ -73,9 +78,18 @@ interface GalleryVideoItem {
   addedAt: string;
 }
 
+interface PhotoTextOverride {
+  titleTh: string;
+  titleEn: string;
+  subtitleTh: string;
+  subtitleEn: string;
+  category?: Exclude<GalleryCategoryId, 'all' | 'videos'>;
+}
+
 const VIDEO_STORAGE_KEY = 'loftbar_gallery_videos_v1';
 const LEGACY_CUSTOM_PHOTOS_KEYS = ['loftbar_gallery_custom_photos_v1'];
 const CUSTOM_PHOTOS_STORAGE_KEY = 'loftbar_gallery_custom_photos_v2';
+const PHOTO_EDITS_STORAGE_KEY = 'loftbar_gallery_photo_edits_v1';
 
 const GALLERY_CATEGORIES: GalleryCategoryConfig[] = [
   {
@@ -339,6 +353,18 @@ function readCustomPhotos(): GalleryPhotoItem[] {
   }
 }
 
+function readPhotoEdits(): Record<string, PhotoTextOverride> {
+  try {
+    const raw = window.localStorage.getItem(PHOTO_EDITS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return parsed as Record<string, PhotoTextOverride>;
+  } catch {
+    return {};
+  }
+}
+
 function ResolvedVideoPlayer({ url }: { url: string }) {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(() =>
     url.startsWith(LOCAL_MEDIA_PREFIX) ? null : url
@@ -380,12 +406,16 @@ function ResolvedVideoPlayer({ url }: { url: string }) {
 export function GalleryPage() {
   const { language } = useLanguage();
   const { settings } = useSiteConfig();
+  const { isAdminRole } = useSessionAuth();
+  const { isAuthorizedStaff } = useAuth();
+  const isAdmin = isAdminRole || isAuthorizedStaff;
 
   const [activeCategory, setActiveCategory] = useState<GalleryCategoryId>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   // Custom uploaded / URL photos state (persisted via IndexedDB + localStorage)
   const [customPhotos, setCustomPhotos] = useState<GalleryPhotoItem[]>(readCustomPhotos);
+  const [photoEdits, setPhotoEdits] = useState<Record<string, PhotoTextOverride>>(readPhotoEdits);
   const [addPhotoOpen, setAddPhotoOpen] = useState(false);
   const [photoCategoryInput, setPhotoCategoryInput] =
     useState<Exclude<GalleryCategoryId, 'all' | 'videos'>>('atmosphere');
@@ -396,6 +426,17 @@ export function GalleryPage() {
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const photoFileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Admin photo title & caption edit modal state
+  const [editingPhoto, setEditingPhoto] = useState<GalleryPhotoItem | null>(null);
+  const [editTitleTh, setEditTitleTh] = useState('');
+  const [editSubtitleTh, setEditSubtitleTh] = useState('');
+  const [editTitleEn, setEditTitleEn] = useState('');
+  const [editSubtitleEn, setEditSubtitleEn] = useState('');
+  const [editCategory, setEditCategory] =
+    useState<Exclude<GalleryCategoryId, 'all' | 'videos'>>('atmosphere');
+  const [showEnglishEditFields, setShowEnglishEditFields] = useState(false);
+  const [editError, setEditError] = useState('');
+
   // Videos state (saved URLs + persisted IndexedDB local videos + hero video if configured)
   const [savedVideos, setSavedVideos] = useState<GalleryVideoItem[]>(readSavedVideos);
   const [addVideoOpen, setAddVideoOpen] = useState(false);
@@ -405,10 +446,42 @@ export function GalleryPage() {
   const [uploadingVideos, setUploadingVideos] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const allPhotos = useMemo<GalleryPhotoItem[]>(
-    () => [...customPhotos, ...GALLERY_PHOTOS],
-    [customPhotos]
-  );
+  // Close any open admin panels/modals if admin privileges are revoked (e.g. logout)
+  useEffect(() => {
+    if (!isAdmin) {
+      setAddPhotoOpen(false);
+      setAddVideoOpen(false);
+      setEditingPhoto(null);
+    }
+  }, [isAdmin]);
+
+  // Escape key closes edit modal
+  useEffect(() => {
+    if (!editingPhoto) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setEditingPhoto(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [editingPhoto]);
+
+  const allPhotos = useMemo<GalleryPhotoItem[]>(() => {
+    const merged = [...customPhotos, ...GALLERY_PHOTOS];
+    return merged.map((photo) => {
+      const override = photoEdits[photo.id];
+      if (!override) return photo;
+      return {
+        ...photo,
+        titleTh: override.titleTh,
+        titleEn: override.titleEn,
+        subtitleTh: override.subtitleTh,
+        subtitleEn: override.subtitleEn,
+        category: override.category ?? photo.category,
+      };
+    });
+  }, [customPhotos, photoEdits]);
 
   const allVideos = useMemo<GalleryVideoItem[]>(() => {
     const items: GalleryVideoItem[] = [...savedVideos];
@@ -439,6 +512,15 @@ export function GalleryPage() {
       // ignore storage quota errors
     }
   }, [customPhotos]);
+
+  // Persist photo title & caption overrides to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PHOTO_EDITS_STORAGE_KEY, JSON.stringify(photoEdits));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [photoEdits]);
 
   // Persist video metadata (including local-media:// URIs) to localStorage
   useEffect(() => {
@@ -479,6 +561,7 @@ export function GalleryPage() {
   // Keyboard navigation is handled directly inside ImageZoomModal
 
   const handleLocalPhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdmin) return;
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
@@ -531,6 +614,7 @@ export function GalleryPage() {
 
   const handleAddPhotoUrl = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     setPhotoFormError('');
     const trimmed = photoUrlInput.trim();
     try {
@@ -567,13 +651,91 @@ export function GalleryPage() {
     setAddPhotoOpen(false);
   };
 
+  const openEditPhotoModal = (photo: GalleryPhotoItem) => {
+    if (!isAdmin) return;
+    setEditingPhoto(photo);
+    setEditTitleTh(photo.titleTh);
+    setEditSubtitleTh(photo.subtitleTh);
+    setEditTitleEn(photo.titleEn);
+    setEditSubtitleEn(photo.subtitleEn);
+    setEditCategory(photo.category);
+    setShowEnglishEditFields(
+      photo.titleEn !== photo.titleTh || photo.subtitleEn !== photo.subtitleTh
+    );
+    setEditError('');
+  };
+
+  const handleSavePhotoEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin || !editingPhoto) return;
+
+    const cleanTitleTh = editTitleTh.trim();
+    if (!cleanTitleTh) {
+      setEditError(
+        language === 'th' ? 'กรุณาระบุชื่อภาพก่อนบันทึก' : 'Please enter a photo title.'
+      );
+      return;
+    }
+
+    const cleanSubtitleTh = editSubtitleTh.trim();
+    const cleanTitleEn =
+      showEnglishEditFields && editTitleEn.trim() ? editTitleEn.trim() : cleanTitleTh;
+    const cleanSubtitleEn =
+      showEnglishEditFields && editSubtitleEn.trim() ? editSubtitleEn.trim() : cleanSubtitleTh;
+
+    if (editingPhoto.isCustom) {
+      setCustomPhotos((prev) =>
+        prev.map((item) =>
+          item.id === editingPhoto.id
+            ? {
+                ...item,
+                titleTh: cleanTitleTh,
+                titleEn: cleanTitleEn,
+                subtitleTh: cleanSubtitleTh,
+                subtitleEn: cleanSubtitleEn,
+                category: editCategory,
+              }
+            : item
+        )
+      );
+      setPhotoEdits((prev) => {
+        if (!prev[editingPhoto.id]) return prev;
+        const next = { ...prev };
+        delete next[editingPhoto.id];
+        return next;
+      });
+    } else {
+      setPhotoEdits((prev) => ({
+        ...prev,
+        [editingPhoto.id]: {
+          titleTh: cleanTitleTh,
+          titleEn: cleanTitleEn,
+          subtitleTh: cleanSubtitleTh,
+          subtitleEn: cleanSubtitleEn,
+          category: editCategory,
+        },
+      }));
+    }
+
+    setEditingPhoto(null);
+    setEditError('');
+  };
+
   const handleRemoveCustomPhoto = (photo: GalleryPhotoItem) => {
+    if (!isAdmin) return;
     void deleteLocalMediaUri(photo.src);
     setCustomPhotos((prev) => prev.filter((p) => p.id !== photo.id));
+    setPhotoEdits((prev) => {
+      if (!prev[photo.id]) return prev;
+      const next = { ...prev };
+      delete next[photo.id];
+      return next;
+    });
     setLightboxIndex(null);
   };
 
   const handleClearAllPhotos = () => {
+    if (!isAdmin) return;
     for (const photo of customPhotos) {
       if (photo.src.startsWith(LOCAL_MEDIA_PREFIX)) {
         void deleteLocalMediaUri(photo.src);
@@ -585,6 +747,7 @@ export function GalleryPage() {
 
   const handleAddVideoUrl = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     setVideoFormError('');
     const parsed = parseVideoUrl(videoUrlInput);
     if (!parsed.valid) {
@@ -615,6 +778,7 @@ export function GalleryPage() {
   };
 
   const handleLocalVideoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdmin) return;
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
@@ -646,6 +810,7 @@ export function GalleryPage() {
   };
 
   const handleRemoveVideo = (video: GalleryVideoItem) => {
+    if (!isAdmin) return;
     if (video.url.startsWith(LOCAL_MEDIA_PREFIX)) {
       void deleteLocalMediaUri(video.url);
     }
@@ -678,46 +843,54 @@ export function GalleryPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => {
-                setAddPhotoOpen((prev) => !prev);
-                setAddVideoOpen(false);
-              }}
-            >
-              <ImagePlus className="h-4 w-4" />
-              <span>{language === 'th' ? 'เพิ่มรูปภาพ' : 'Add Photos'}</span>
-            </Button>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => {
-                setActiveCategory('videos');
-                setAddVideoOpen(true);
-                setAddPhotoOpen(false);
-              }}
-              className="border-[#FF5577]/50 text-[#FF9EB2] hover:bg-[#FF5577]/15"
-            >
-              <Film className="h-4 w-4 text-[#FF5577]" />
-              <span>{language === 'th' ? 'เพิ่มไฟล์วิดีโอ' : 'Add Video'}</span>
-            </Button>
-          </div>
+          {isAdmin && (
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#35E8FF]/35 bg-[#35E8FF]/10 px-3 py-2 text-xs font-semibold text-[#7DF2FF]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{language === 'th' ? 'สิทธิ์แอดมิน' : 'Admin Mode'}</span>
+              </span>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  setAddPhotoOpen((prev) => !prev);
+                  setAddVideoOpen(false);
+                }}
+              >
+                <ImagePlus className="h-4 w-4" />
+                <span>{language === 'th' ? 'เพิ่มรูปภาพ' : 'Add Photos'}</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setActiveCategory('videos');
+                  setAddVideoOpen(true);
+                  setAddPhotoOpen(false);
+                }}
+                className="border-[#FF5577]/50 text-[#FF9EB2] hover:bg-[#FF5577]/15"
+              >
+                <Film className="h-4 w-4 text-[#FF5577]" />
+                <span>{language === 'th' ? 'เพิ่มไฟล์วิดีโอ' : 'Add Video'}</span>
+              </Button>
+            </div>
+          )}
         </div>
 
-        {/* Always-mounted file input so 1-click upload works from both header panel & empty state */}
-        <input
-          ref={photoFileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={(e) => void handleLocalPhotoUpload(e)}
-          className="hidden"
-        />
+        {/* Always-mounted file input (Admin only) */}
+        {isAdmin && (
+          <input
+            ref={photoFileInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => void handleLocalPhotoUpload(e)}
+            className="hidden"
+          />
+        )}
 
-        {/* Direct Photo Upload Panel (Multi-file Device Upload + URL) */}
-        {addPhotoOpen && (
+        {/* Direct Photo Upload Panel (Admin only: Multi-file Device Upload + URL) */}
+        {isAdmin && addPhotoOpen && (
           <Card variant="glass" className="mt-7 p-5 sm:p-6 border-[#FF2E93]/45">
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
               <div className="flex items-center gap-2.5">
@@ -776,7 +949,7 @@ export function GalleryPage() {
 
               <div>
                 <label className="block text-sm font-medium text-[#D7DDF0] mb-1.5">
-                  {language === 'th' ? 'คำอธิบายสั้น (ไม่บังคับ)' : 'Caption (Optional)'}
+                  {language === 'th' ? 'ข้อความใต้ภาพ (ไม่บังคับ)' : 'Caption (Optional)'}
                 </label>
                 <input
                   type="text"
@@ -850,7 +1023,7 @@ export function GalleryPage() {
               </span>
             </div>
 
-            {customPhotos.length > 0 && (
+            {isAdmin && customPhotos.length > 0 && (
               <button
                 type="button"
                 onClick={handleClearAllPhotos}
@@ -932,46 +1105,48 @@ export function GalleryPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="video/mp4,video/webm,video/quicktime,video/*"
-                  multiple
-                  onChange={(e) => void handleLocalVideoUpload(e)}
-                  className="hidden"
-                />
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={uploadingVideos}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-[#35E8FF]/45 text-[#7DF2FF]"
-                >
-                  <Upload className="h-4 w-4" />
-                  <span>
-                    {uploadingVideos
-                      ? language === 'th'
-                        ? 'กำลังบันทึก...'
-                        : 'Saving...'
-                      : language === 'th'
-                        ? 'เลือกไฟล์วิดีโอ (MP4)'
-                        : 'Choose Video File'}
-                  </span>
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setAddVideoOpen((prev) => !prev)}
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>{language === 'th' ? 'วางลิงก์วิดีโอ' : 'Add Video URL'}</span>
-                </Button>
-              </div>
+              {isAdmin && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime,video/*"
+                    multiple
+                    onChange={(e) => void handleLocalVideoUpload(e)}
+                    className="hidden"
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={uploadingVideos}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-[#35E8FF]/45 text-[#7DF2FF]"
+                  >
+                    <Upload className="h-4 w-4" />
+                    <span>
+                      {uploadingVideos
+                        ? language === 'th'
+                          ? 'กำลังบันทึก...'
+                          : 'Saving...'
+                        : language === 'th'
+                          ? 'เลือกไฟล์วิดีโอ (MP4)'
+                          : 'Choose Video File'}
+                    </span>
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setAddVideoOpen((prev) => !prev)}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>{language === 'th' ? 'วางลิงก์วิดีโอ' : 'Add Video URL'}</span>
+                  </Button>
+                </div>
+              )}
             </div>
 
-            {/* Add Video URL Form */}
-            {addVideoOpen && (
+            {/* Add Video URL Form (Admin only) */}
+            {isAdmin && addVideoOpen && (
               <Card variant="glass" className="p-5 sm:p-6 border-[#FF5577]/40">
                 <form onSubmit={handleAddVideoUrl} className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -1073,28 +1248,34 @@ export function GalleryPage() {
                     : 'No video files added yet'}
                 </h3>
                 <p className="mt-2 mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-[#B7BDCC]">
-                  {language === 'th'
-                    ? 'คุณสามารถกดปุ่ม "เลือกไฟล์วิดีโอ (MP4)" เพื่อเปิดดูคลิปจากเครื่อง หรือกด "วางลิงก์วิดีโอ" เพื่อเพิ่มคลิปจาก YouTube, Vimeo หรือไฟล์วิดีโอของร้านได้เลยครับ'
-                    : 'Click "Choose Video File" to play local MP4/WebM clips or "Add Video URL" to embed YouTube, Vimeo, or direct MP4 links.'}
+                  {isAdmin
+                    ? language === 'th'
+                      ? 'คุณสามารถกดปุ่ม "เลือกไฟล์วิดีโอ (MP4)" เพื่อเปิดดูคลิปจากเครื่อง หรือกด "วางลิงก์วิดีโอ" เพื่อเพิ่มคลิปจาก YouTube, Vimeo หรือไฟล์วิดีโอของร้านได้เลยครับ'
+                      : 'Click "Choose Video File" to play local MP4/WebM clips or "Add Video URL" to embed YouTube, Vimeo, or direct MP4 links.'
+                    : language === 'th'
+                      ? 'รอติดตามวิดีโอบรรยากาศร้านและดนตรีสดจากทาง LOFT BAR RAMA 5 เร็วๆ นี้ครับ'
+                      : 'Venue highlights and live band clips from LOFT BAR RAMA 5 will appear here soon.'}
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <Upload className="h-4 w-4" />
-                    <span>{language === 'th' ? 'เลือกไฟล์วิดีโอจากเครื่อง' : 'Select Local Video'}</span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => setAddVideoOpen(true)}
-                  >
-                    <Link2 className="h-4 w-4" />
-                    <span>{language === 'th' ? 'เพิ่มลิงก์ YouTube / Vimeo' : 'Add YouTube / Vimeo'}</span>
-                  </Button>
-                </div>
+                {isAdmin && (
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload className="h-4 w-4" />
+                      <span>{language === 'th' ? 'เลือกไฟล์วิดีโอจากเครื่อง' : 'Select Local Video'}</span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => setAddVideoOpen(true)}
+                    >
+                      <Link2 className="h-4 w-4" />
+                      <span>{language === 'th' ? 'เพิ่มลิงก์ YouTube / Vimeo' : 'Add YouTube / Vimeo'}</span>
+                    </Button>
+                  </div>
+                )}
               </Card>
             ) : (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -1132,7 +1313,7 @@ export function GalleryPage() {
                             : vid.sourceType.toUpperCase()}
                         </p>
                       </div>
-                      {vid.id !== 'site-hero-video' && (
+                      {isAdmin && vid.id !== 'site-hero-video' && (
                         <button
                           type="button"
                           onClick={() => handleRemoveVideo(vid)}
@@ -1169,40 +1350,46 @@ export function GalleryPage() {
                     : 'No photos in the gallery yet'}
                 </h3>
                 <p className="mt-2 mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-[#B7BDCC]">
-                  {language === 'th'
-                    ? 'แกลเลอรีพร้อมสำหรับเพิ่มรูปภาพใหม่แล้ว กดปุ่มด้านล่างเพื่อเลือกไฟล์รูปจากเครื่อง (เลือกหลายรูปได้) หรือวางลิงก์รูปภาพได้เลยครับ'
-                    : 'The gallery is clean and ready for your new photos. Upload images directly from your device or paste an image URL.'}
+                  {isAdmin
+                    ? language === 'th'
+                      ? 'แกลเลอรีพร้อมสำหรับเพิ่มรูปภาพใหม่แล้ว กดปุ่มด้านล่างเพื่อเลือกไฟล์รูปจากเครื่อง (เลือกหลายรูปได้) หรือวางลิงก์รูปภาพได้เลยครับ'
+                      : 'The gallery is ready for new photos. Upload images directly from your device or paste an image URL.'
+                    : language === 'th'
+                      ? 'ยังไม่มีรูปภาพในหมวดหมู่นี้ รอติดตามภาพบรรยากาศร้านและกิจกรรมจากทาง LOFT BAR RAMA 5 เร็วๆ นี้ครับ'
+                      : 'No photos in this category yet. Fresh moments from LOFT BAR RAMA 5 will be added by our team soon.'}
                 </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    disabled={uploadingPhotos}
-                    onClick={() => photoFileInputRef.current?.click()}
-                  >
-                    <Upload className="h-4 w-4" />
-                    <span>
-                      {uploadingPhotos
-                        ? language === 'th'
-                          ? 'กำลังอัปโหลด...'
-                          : 'Uploading...'
-                        : language === 'th'
-                          ? 'เลือกไฟล์รูปจากเครื่อง'
-                          : 'Upload Photos from Device'}
-                    </span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="md"
-                    onClick={() => {
-                      setAddPhotoOpen(true);
-                      setAddVideoOpen(false);
-                    }}
-                  >
-                    <ImagePlus className="h-4 w-4" />
-                    <span>{language === 'th' ? 'เพิ่มรูปภาพ / วางลิงก์' : 'Add Photo / URL'}</span>
-                  </Button>
-                </div>
+                {isAdmin && (
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <Button
+                      variant="primary"
+                      size="md"
+                      disabled={uploadingPhotos}
+                      onClick={() => photoFileInputRef.current?.click()}
+                    >
+                      <Upload className="h-4 w-4" />
+                      <span>
+                        {uploadingPhotos
+                          ? language === 'th'
+                            ? 'กำลังอัปโหลด...'
+                            : 'Uploading...'
+                          : language === 'th'
+                            ? 'เลือกไฟล์รูปจากเครื่อง'
+                            : 'Upload Photos from Device'}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="md"
+                      onClick={() => {
+                        setAddPhotoOpen(true);
+                        setAddVideoOpen(false);
+                      }}
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      <span>{language === 'th' ? 'เพิ่มรูปภาพ / วางลิงก์' : 'Add Photo / URL'}</span>
+                    </Button>
+                  </div>
+                )}
               </Card>
             ) : (
               <>
@@ -1257,7 +1444,7 @@ export function GalleryPage() {
 
                         <div className="flex flex-1 flex-col justify-between p-3 sm:p-4 space-y-2">
                           <div>
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center justify-between gap-1.5">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span
                                   className={`h-2 w-2 rounded-full shrink-0 ${
@@ -1272,15 +1459,37 @@ export function GalleryPage() {
                                   {catLabel}
                                 </span>
                               </div>
-                              {photo.isCustom && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveCustomPhoto(photo)}
-                                  aria-label={language === 'th' ? 'ลบรูปภาพนี้' : 'Remove photo'}
-                                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-[#FF5577]/15 hover:text-[#FF5577] cursor-pointer"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
+                              {isAdmin && (
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditPhotoModal(photo)}
+                                    title={
+                                      language === 'th'
+                                        ? 'แก้ไขชื่อภาพและข้อความใต้ภาพ'
+                                        : 'Edit title & caption'
+                                    }
+                                    aria-label={
+                                      language === 'th'
+                                        ? 'แก้ไขชื่อภาพและข้อความใต้ภาพ'
+                                        : 'Edit photo title and caption'
+                                    }
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-[#35E8FF]/15 hover:text-[#35E8FF] transition-colors cursor-pointer"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  {photo.isCustom && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveCustomPhoto(photo)}
+                                      title={language === 'th' ? 'ลบรูปภาพนี้' : 'Remove photo'}
+                                      aria-label={language === 'th' ? 'ลบรูปภาพนี้' : 'Remove photo'}
+                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-[#FF5577]/15 hover:text-[#FF5577] transition-colors cursor-pointer"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
                               )}
                             </div>
                             <h3 className="mt-1.5 font-display text-base font-bold text-[#F4F1EA] leading-snug">
@@ -1300,6 +1509,217 @@ export function GalleryPage() {
           </section>
         )}
       </div>
+
+      {/* ================================================================
+          ADMIN PHOTO TITLE & CAPTION EDIT MODAL
+         ================================================================ */}
+      {isAdmin && editingPhoto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            language === 'th'
+              ? 'แก้ไขชื่อภาพและข้อความใต้ภาพ'
+              : 'Edit photo title and caption'
+          }
+          onClick={() => setEditingPhoto(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl border border-[#35E8FF]/35 bg-[#121724] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.95)] overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#35E8FF]/15 border border-[#35E8FF]/35 text-[#35E8FF]">
+                  <Pencil className="h-4 w-4" />
+                </span>
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#F4F1EA]">
+                  {language === 'th'
+                    ? 'แก้ไขชื่อภาพและข้อความใต้ภาพ'
+                    : 'Edit Photo Title & Caption'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPhoto(null)}
+                aria-label={language === 'th' ? 'ปิดหน้าต่างแก้ไข' : 'Close editor'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-white/[0.08] hover:text-[#F4F1EA] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePhotoEdit} className="p-5 space-y-4">
+              {/* Thumbnail preview */}
+              <div className="flex items-center gap-3.5 rounded-xl border border-white/[0.08] bg-[#0B0F1A] p-3">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#080B14] border border-white/10">
+                  <SafeImage
+                    src={editingPhoto.src}
+                    alt={editTitleTh || editingPhoto.titleTh}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#F4F1EA] truncate">
+                    {editTitleTh.trim() || editingPhoto.titleTh}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#9AA3B8] line-clamp-2">
+                    {editSubtitleTh.trim() ||
+                      (language === 'th' ? 'ยังไม่มีข้อความใต้ภาพ' : 'No caption yet')}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-photo-title-th"
+                  className="block text-sm font-medium text-[#D7DDF0] mb-1.5"
+                >
+                  {language === 'th' ? 'ชื่อภาพ' : 'Photo Title'}
+                </label>
+                <input
+                  id="edit-photo-title-th"
+                  type="text"
+                  required
+                  value={editTitleTh}
+                  onChange={(e) => {
+                    setEditTitleTh(e.target.value);
+                    if (editError) setEditError('');
+                  }}
+                  placeholder={
+                    language === 'th'
+                      ? 'เช่น บรรยากาศคืนวันศุกร์ LOFT BAR'
+                      : 'e.g. Friday Night Vibes'
+                  }
+                  className="h-11 w-full rounded-xl bg-[#0B0F1A] border border-white/15 px-3.5 text-sm text-[#F4F1EA] placeholder:text-[#7C8499] focus:border-[#35E8FF] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-photo-subtitle-th"
+                  className="block text-sm font-medium text-[#D7DDF0] mb-1.5"
+                >
+                  {language === 'th' ? 'ข้อความใต้ภาพ' : 'Caption / Description'}
+                </label>
+                <textarea
+                  id="edit-photo-subtitle-th"
+                  rows={3}
+                  value={editSubtitleTh}
+                  onChange={(e) => setEditSubtitleTh(e.target.value)}
+                  placeholder={
+                    language === 'th'
+                      ? 'พิมพ์ข้อความบรรยายใต้ภาพ เช่น ดนตรีสดทุกคืน บรรยากาศชิลล์ๆ'
+                      : 'Enter a photo caption or description...'
+                  }
+                  className="w-full rounded-xl bg-[#0B0F1A] border border-white/15 px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#7C8499] focus:border-[#35E8FF] focus:outline-none resize-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edit-photo-category"
+                  className="block text-sm font-medium text-[#D7DDF0] mb-1.5"
+                >
+                  {language === 'th' ? 'หมวดหมู่' : 'Category'}
+                </label>
+                <select
+                  id="edit-photo-category"
+                  value={editCategory}
+                  onChange={(e) =>
+                    setEditCategory(
+                      e.target.value as Exclude<GalleryCategoryId, 'all' | 'videos'>
+                    )
+                  }
+                  className="h-11 w-full rounded-xl bg-[#0B0F1A] border border-white/15 px-3.5 text-sm text-[#F4F1EA] focus:border-[#35E8FF] focus:outline-none"
+                >
+                  {GALLERY_CATEGORIES.filter((c) => c.id !== 'all' && c.id !== 'videos').map(
+                    (cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {language === 'th' ? cat.labelTh : cat.labelEn}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              {/* Optional English Fields Toggle */}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowEnglishEditFields((prev) => !prev)}
+                  className="text-xs font-semibold text-[#7DF2FF] hover:underline cursor-pointer"
+                >
+                  {showEnglishEditFields
+                    ? language === 'th'
+                      ? 'ซ่อนช่องภาษาอังกฤษ'
+                      : 'Hide English translation fields'
+                    : language === 'th'
+                      ? '+ กำหนดชื่อภาพและข้อความใต้ภาพภาษาอังกฤษแยกต่างหาก (ไม่บังคับ)'
+                      : '+ Set separate English title & caption (optional)'}
+                </button>
+
+                {showEnglishEditFields && (
+                  <div className="mt-3 space-y-3 rounded-xl border border-white/[0.08] bg-[#0B0F1A]/70 p-3.5">
+                    <div>
+                      <label
+                        htmlFor="edit-photo-title-en"
+                        className="block text-xs font-medium text-[#B7BDCC] mb-1"
+                      >
+                        Photo Title (English)
+                      </label>
+                      <input
+                        id="edit-photo-title-en"
+                        type="text"
+                        value={editTitleEn}
+                        onChange={(e) => setEditTitleEn(e.target.value)}
+                        placeholder="Leave blank to use main title"
+                        className="h-10 w-full rounded-lg bg-[#0E1320] border border-white/15 px-3 text-sm text-[#F4F1EA] placeholder:text-[#7C8499] focus:border-[#35E8FF] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-photo-subtitle-en"
+                        className="block text-xs font-medium text-[#B7BDCC] mb-1"
+                      >
+                        Caption (English)
+                      </label>
+                      <textarea
+                        id="edit-photo-subtitle-en"
+                        rows={2}
+                        value={editSubtitleEn}
+                        onChange={(e) => setEditSubtitleEn(e.target.value)}
+                        placeholder="Leave blank to use main caption"
+                        className="w-full rounded-lg bg-[#0E1320] border border-white/15 px-3 py-2 text-sm text-[#F4F1EA] placeholder:text-[#7C8499] focus:border-[#35E8FF] focus:outline-none resize-none"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {editError && (
+                <p className="text-sm font-medium text-[#FF5577]">{editError}</p>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditingPhoto(null)}
+                >
+                  {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+                </Button>
+                <Button type="submit" variant="primary" size="sm">
+                  <Check className="h-4 w-4" />
+                  <span>{language === 'th' ? 'บันทึกการแก้ไข' : 'Save Changes'}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ================================================================
           FULLSCREEN INTERACTIVE ZOOM LIGHTBOX WITH NEXT / PREV CONTROLS
