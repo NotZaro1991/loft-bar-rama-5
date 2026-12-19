@@ -15,6 +15,12 @@ main = "workers/auth-worker.ts"
 compatibility_date = "2025-02-01"
 compatibility_flags = ["nodejs_compat"]
 
+workers_dev = true
+
+# Uncomment to let `wrangler deploy` run the frontend build automatically:
+# [build]
+# command = "npm run build"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"
