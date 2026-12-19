@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Activity,
   CloudFog,
@@ -14,6 +15,8 @@ import { useLanguage } from '../../context/LanguageContext';
 
 export function AtmosphereControlPanel() {
   const { language } = useLanguage();
+  const { pathname } = useLocation();
+  const isBudgetPage = pathname === '/budget';
   const {
     neonEnabled,
     particlesEnabled,
@@ -112,7 +115,9 @@ export function AtmosphereControlPanel() {
   return (
     <div
       ref={containerRef}
-      className="fixed bottom-[76px] md:bottom-5 left-3 md:left-4 z-40"
+      className={`fixed ${
+        isBudgetPage ? 'bottom-[114px] md:bottom-[60px] lg:bottom-5' : 'bottom-[66px] md:bottom-5'
+      } left-2.5 md:left-4 z-40 transition-all duration-200`}
     >
       {/* Popover Controls Drawer */}
       {open && (
@@ -279,13 +284,13 @@ export function AtmosphereControlPanel() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={language === 'th' ? 'ตั้งค่าแสงนีออนและบรรยากาศ' : 'Neon atmosphere settings'}
-        className={`inline-flex h-10 items-center gap-2 rounded-full border px-3 sm:px-3.5 backdrop-blur-xl transition-all duration-200 cursor-pointer select-none ${
+        className={`inline-flex h-9 w-9 sm:h-10 sm:w-auto items-center justify-center gap-2 rounded-full border sm:px-3.5 backdrop-blur-xl transition-all duration-200 cursor-pointer select-none ${
           open
             ? 'bg-[#15182B]/95 border-[#00F5FF]/75 text-[#00F5FF] shadow-[0_0_24px_-4px_rgba(0,245,255,0.6)]'
             : 'bg-[#0B0E1A]/85 border-white/15 text-[#E5E7F0] hover:border-[#FF1493]/65 hover:text-[#FF85D5] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.9)]'
         }`}
       >
-        <Sliders className="h-4 w-4 shrink-0 text-[#00F5FF]" />
+        <Sliders className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 text-[#00F5FF]" />
         <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
           {language === 'th' ? 'แสงนีออน' : 'Neon FX'}
         </span>

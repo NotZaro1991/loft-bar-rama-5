@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  Calculator,
   Check,
   Copy,
   Layers,
@@ -129,6 +131,11 @@ export function BudgetCalculatorPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState('all');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
+  const summarySectionRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToSummary = () => {
+    summarySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Eligible food, non-alcoholic drinks, extras & services (non-regulated planning items)
   const eligibleCategories = useMemo(
@@ -337,7 +344,7 @@ export function BudgetCalculatorPage() {
   };
 
   return (
-    <div className="bg-transparent py-10 lg:py-16 min-h-[calc(100vh-5rem)]">
+    <div className="bg-transparent py-10 pb-24 lg:py-16 min-h-[calc(100vh-5rem)]">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-10">
         {/* Page Header */}
         <div className="border-b border-white/[0.1] pb-7">
@@ -575,7 +582,8 @@ export function BudgetCalculatorPage() {
           </div>
 
           {/* Right: Live Itemized Summary */}
-          <Card variant="glass" className="lg:col-span-5 lg:sticky lg:top-24 p-6">
+          <div ref={summarySectionRef} id="budget-summary-card" className="lg:col-span-5 lg:sticky lg:top-24 scroll-mt-32">
+          <Card variant="glass" className="p-6">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#F4F1EA]">
@@ -749,6 +757,33 @@ export function BudgetCalculatorPage() {
                 : 'This is an estimated planning calculation. Prices and availability should be confirmed with the restaurant.'}
             </p>
           </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Bottom Sticky Live Budget Summary Jump Bar */}
+      <div className="fixed inset-x-0 bottom-[58px] md:bottom-0 z-30 lg:hidden bg-[#0E1320]/96 backdrop-blur-xl border-t border-[#35E8FF]/35 px-3.5 py-2 shadow-[0_-10px_28px_-10px_rgba(0,0,0,0.9)]">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-[#9BA5BC] truncate">
+              {language === 'th'
+                ? `เลือก ${totalSelectedUnits} รายการ · เฉลี่ย ${formatThb(perPerson)}/ท่าน`
+                : `${totalSelectedUnits} item(s) · ${formatThb(perPerson)}/guest`}
+            </p>
+            <p className="font-mono-tabular text-base font-extrabold text-[#F8F6F0] leading-tight">
+              {language === 'th' ? 'รวม ' : 'Total '}
+              <span className="text-[#35E8FF]">{formatThb(estimatedTotal)}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={scrollToSummary}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#35E8FF] px-3.5 text-xs font-extrabold text-[#080B14] shadow-[0_0_18px_-4px_rgba(53,232,255,0.75)] active:scale-95 transition-transform cursor-pointer"
+          >
+            <Calculator className="h-3.5 w-3.5 shrink-0" />
+            <span>{language === 'th' ? 'สรุปยอดงบ' : 'View Summary'}</span>
+            <ArrowDown className="h-3.5 w-3.5 shrink-0" />
+          </button>
         </div>
       </div>
     </div>

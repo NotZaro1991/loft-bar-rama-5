@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronUp,
@@ -34,6 +35,7 @@ function readInitialVolume(): number {
 
 export function BackgroundMusicPlayer() {
   const { language } = useLanguage();
+  const { pathname } = useLocation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastNonZeroVolumeRef = useRef<number>(0.7);
 
@@ -43,6 +45,8 @@ export function BackgroundMusicPlayer() {
     typeof window !== 'undefined' ? window.innerWidth >= 768 : false
   );
   const [audioError, setAudioError] = useState(false);
+
+  const isBudgetPage = pathname === '/budget';
 
   // Sync audio element volume & persist preference
   useEffect(() => {
@@ -114,7 +118,9 @@ export function BackgroundMusicPlayer() {
   return (
     <aside
       aria-label={language === 'th' ? 'เครื่องเล่นเพลงพื้นหลัง LOFT BAR RAMA 5' : 'LOFT BAR RAMA 5 Background Music Player'}
-      className="fixed right-3 sm:right-6 bottom-[64px] md:bottom-6 z-40 max-w-[calc(100vw-1.5rem)]"
+      className={`fixed right-2.5 sm:right-6 ${
+        isBudgetPage ? 'bottom-[114px] md:bottom-[60px] lg:bottom-6' : 'bottom-[66px] md:bottom-6'
+      } z-40 max-w-[calc(100vw-1.25rem)] transition-all duration-200`}
     >
       <audio
         ref={audioRef}
@@ -127,20 +133,33 @@ export function BackgroundMusicPlayer() {
       />
 
       {!isExpanded ? (
-        /* Compact Floating Pill */
-        <div className="loft-glass-elevated flex items-center gap-2 rounded-2xl border border-[#FF2E93]/45 px-3 py-2 shadow-[0_0_26px_-6px_rgba(255,46,147,0.55)]">
+        /* Ultra-Compact Floating Pill on Mobile, Full Pill on Desktop */
+        <div className="loft-glass-elevated flex items-center gap-1 sm:gap-2 rounded-full sm:rounded-2xl border border-[#FF2E93]/45 px-1.5 py-1 sm:px-3 sm:py-2 shadow-[0_0_20px_-6px_rgba(255,46,147,0.55)]">
           <button
             type="button"
             onClick={() => void togglePlay()}
             aria-label={isPlaying ? 'ปิดเพลง' : 'เปิดเพลง'}
-            className={`inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex h-7 sm:h-9 items-center gap-1 sm:gap-2 rounded-full sm:rounded-xl px-2 sm:px-3 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
               isPlaying
-                ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_16px_rgba(255,46,147,0.7)]'
+                ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_14px_rgba(255,46,147,0.7)]'
                 : 'bg-white/[0.08] text-[#F4F1EA] hover:bg-[#FF2E93]/25 hover:text-[#FF85C8]'
             }`}
           >
-            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>
+            {isPlaying ? (
+              <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            ) : (
+              <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            )}
+            <span className="sm:hidden">
+              {isPlaying
+                ? language === 'th'
+                  ? 'พัก'
+                  : 'Pause'
+                : language === 'th'
+                  ? 'เพลง'
+                  : 'Music'}
+            </span>
+            <span className="hidden sm:inline">
               {isPlaying
                 ? language === 'th'
                   ? 'ปิดเพลง'
@@ -155,56 +174,56 @@ export function BackgroundMusicPlayer() {
             type="button"
             onClick={() => setIsExpanded(true)}
             aria-label={language === 'th' ? 'ขยายแถบควบคุมเสียง' : 'Expand volume controls'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
+            className="inline-flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full sm:rounded-xl bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
           >
-            <ChevronUp className="h-4 w-4" />
+            <ChevronUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
         </div>
       ) : (
-        /* Expanded Neon Glass Music Dock */
-        <div className="loft-glass-elevated w-[296px] sm:w-[320px] rounded-2xl border border-[#FF2E93]/45 p-3.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.9),0_0_28px_-8px_rgba(255,46,147,0.45)]">
+        /* Compact Neon Glass Music Dock (Slim on Mobile, Full on Desktop) */
+        <div className="loft-glass-elevated w-[228px] sm:w-[316px] rounded-xl sm:rounded-2xl border border-[#FF2E93]/45 p-2.5 sm:p-3.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.9),0_0_24px_-8px_rgba(255,46,147,0.45)]">
           {/* Top Row: Track Title, Loop Indicator & Collapse */}
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FF2E93]/18 border border-[#FF2E93]/40 text-[#FF6EC7]">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pb-1.5 sm:pb-2.5 border-b border-white/[0.08]">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <div className="flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-[#FF2E93]/18 border border-[#FF2E93]/40 text-[#FF6EC7]">
                 {isPlaying ? (
-                  <div className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
+                  <div className="flex items-end gap-[2px] h-3 sm:h-3.5" aria-hidden="true">
                     <span
-                      className="loft-eq-bar w-[2.5px] h-full rounded-full bg-[#FF6EC7]"
+                      className="loft-eq-bar w-[2px] sm:w-[2.5px] h-full rounded-full bg-[#FF6EC7]"
                       style={{ animationDelay: '0ms' }}
                     />
                     <span
-                      className="loft-eq-bar w-[2.5px] h-full rounded-full bg-[#35E8FF]"
+                      className="loft-eq-bar w-[2px] sm:w-[2.5px] h-full rounded-full bg-[#35E8FF]"
                       style={{ animationDelay: '180ms' }}
                     />
                     <span
-                      className="loft-eq-bar w-[2.5px] h-full rounded-full bg-[#FF6EC7]"
+                      className="loft-eq-bar w-[2px] sm:w-[2.5px] h-full rounded-full bg-[#FF6EC7]"
                       style={{ animationDelay: '340ms' }}
                     />
                   </div>
                 ) : (
-                  <Music className="h-4 w-4" />
+                  <Music className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 )}
               </div>
 
               <div className="min-w-0">
-                <p className="text-xs font-bold tracking-wide text-[#FF85C8] truncate">
-                  LOFT BAR RAMA 5 MIX
+                <p className="text-[11px] sm:text-xs font-bold tracking-wide text-[#FF85C8] truncate">
+                  LOFT BAR MIX
                 </p>
-                <div className="flex items-center gap-1 text-[10px] text-[#B7BDCC]">
-                  <Repeat className="h-2.5 w-2.5 text-[#35E8FF]" />
-                  <span>
+                <div className="flex items-center gap-1 text-[9px] sm:text-[10px] text-[#B7BDCC]">
+                  <Repeat className="h-2.5 w-2.5 text-[#35E8FF] shrink-0" />
+                  <span className="truncate">
                     {audioError
                       ? language === 'th'
-                        ? 'โหลดไฟล์เสียงไม่สำเร็จ'
+                        ? 'โหลดเสียงไม่สำเร็จ'
                         : 'Audio unavailable'
                       : isPlaying
                         ? language === 'th'
-                          ? 'กำลังเล่นวนอัตโนมัติ'
-                          : 'Playing · Loop On'
+                          ? 'กำลังเล่นวน'
+                          : 'Playing · Loop'
                         : language === 'th'
-                          ? 'พร้อมเปิดเพลงวนอัตโนมัติ'
-                          : 'Ready · Loop On'}
+                          ? 'พร้อมเปิดเพลง'
+                          : 'Ready · Loop'}
                   </span>
                 </div>
               </div>
@@ -214,55 +233,55 @@ export function BackgroundMusicPlayer() {
               type="button"
               onClick={() => setIsExpanded(false)}
               aria-label={language === 'th' ? 'ย่อเครื่องเล่นเพลง' : 'Minimize music player'}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#7C8499] hover:bg-white/[0.08] hover:text-[#F4F1EA] cursor-pointer"
+              className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg text-[#7C8499] hover:bg-white/[0.08] hover:text-[#F4F1EA] cursor-pointer"
             >
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
 
           {/* Controls Row: Play/Pause + Volume Controls */}
-          <div className="mt-3 flex items-center gap-2.5">
+          <div className="mt-2 sm:mt-3 flex items-center gap-1.5 sm:gap-2.5">
             {/* Play / Pause Button */}
             <button
               type="button"
               onClick={() => void togglePlay()}
-              className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex h-8 sm:h-10 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
                 isPlaying
-                  ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_18px_rgba(255,46,147,0.72)] hover:brightness-110'
+                  ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_16px_rgba(255,46,147,0.72)] hover:brightness-110'
                   : 'bg-[#FF2E93]/20 border border-[#FF2E93]/60 text-[#FF85C8] hover:bg-[#FF2E93] hover:text-[#080B14]'
               }`}
             >
               {isPlaying ? (
                 <>
-                  <Pause className="h-4 w-4 fill-current" />
-                  <span>{language === 'th' ? 'ปิดเพลง' : 'Pause'}</span>
+                  <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-current" />
+                  <span>{language === 'th' ? 'พัก' : 'Pause'}</span>
                 </>
               ) : (
                 <>
-                  <Play className="h-4 w-4 fill-current" />
-                  <span>{language === 'th' ? 'เปิดเพลง' : 'Play'}</span>
+                  <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-current" />
+                  <span>{language === 'th' ? 'เล่น' : 'Play'}</span>
                 </>
               )}
             </button>
 
             {/* Volume Control Group */}
-            <div className="flex flex-1 items-center gap-1.5 min-w-0">
+            <div className="flex flex-1 items-center gap-1 sm:gap-1.5 min-w-0">
               <button
                 type="button"
                 onClick={toggleMute}
                 aria-label={volume === 0 ? 'เปิดเสียง' : 'ปิดเสียง'}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
               >
-                <VolumeIcon className="h-4 w-4" />
+                <VolumeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={() => adjustVolume(-0.1)}
                 aria-label={language === 'th' ? 'ลดเสียง' : 'Decrease volume'}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
               >
-                <Minus className="h-3 w-3" />
+                <Minus className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </button>
 
               <input
@@ -273,19 +292,19 @@ export function BackgroundMusicPlayer() {
                 value={volumePercent}
                 onChange={(e) => setVolume(Number(e.target.value) / 100)}
                 aria-label={language === 'th' ? 'ปรับระดับเสียงเพลง' : 'Music volume'}
-                className="w-full min-w-[44px] accent-[#FF2E93] cursor-pointer"
+                className="w-full min-w-[32px] sm:min-w-[44px] accent-[#FF2E93] cursor-pointer"
               />
 
               <button
                 type="button"
                 onClick={() => adjustVolume(0.1)}
                 aria-label={language === 'th' ? 'เร่งเสียง' : 'Increase volume'}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
               >
-                <Plus className="h-3 w-3" />
+                <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </button>
 
-              <span className="font-mono-tabular w-9 shrink-0 text-right text-[11px] font-semibold text-[#35E8FF]">
+              <span className="font-mono-tabular w-7 sm:w-9 shrink-0 text-right text-[10px] sm:text-[11px] font-semibold text-[#35E8FF]">
                 {volumePercent}%
               </span>
             </div>
