@@ -1,0 +1,1039 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   LOFT BAR RAMA 5 – NEON LIVE ATMOSPHERE DESIGN SYSTEM
+   Palette:
+   - Electric Blue : #00BFFF
+   - Neon Cyan     : #00F5FF
+   - Neon Purple   : #9D00FF
+   - Hot Pink      : #FF1493
+   - Laser Green   : #39FF14
+   - Amber Gold    : #FFB000
+   - Deep Black    : #07070B
+   ========================================================================== */
+
+:root {
+  /* Core Canvas & Structural Surfaces */
+  --loft-bg-obsidian: #07070b;
+  --loft-bg-charcoal: #0d101b;
+  --loft-bg-elevated: #141928;
+  --loft-bg-surface-hover: #1b2236;
+
+  /* Hairline Borders */
+  --loft-border-subtle: rgba(244, 241, 234, 0.09);
+  --loft-border-strong: rgba(244, 241, 234, 0.18);
+
+  /* Typography Ink — High-Contrast Readable Dark-Mode Palette */
+  --loft-text-primary: #f8f6f0;
+  --loft-text-secondary: #d4dae8;
+  --loft-text-muted: #9ba5bc;
+
+  /* Neon Live Atmosphere Color Palette */
+  --neon-blue: #00bfff;
+  --neon-cyan: #00f5ff;
+  --neon-purple: #9d00ff;
+  --neon-pink: #ff1493;
+  --neon-green: #39ff14;
+  --neon-amber: #ffb000;
+  --neon-black: #07070b;
+
+  /* Brand & Legacy Accent Aliases (preserved for existing screens) */
+  --loft-amber: #ffb000;
+  --loft-amber-bright: #ffca4d;
+  --loft-amber-soft: rgba(255, 176, 0, 0.14);
+  --loft-cyan: #00f5ff;
+  --loft-cyan-soft: rgba(0, 245, 255, 0.14);
+  --loft-purple: #9d00ff;
+  --loft-purple-soft: rgba(157, 0, 255, 0.16);
+  --loft-pink: #ff1493;
+  --loft-pink-bright: #ff6ec7;
+  --loft-pink-soft: rgba(255, 20, 147, 0.16);
+
+  /* Semantic States */
+  --loft-success: #39ff14;
+  --loft-warning: #ffb000;
+  --loft-danger: #ff477e;
+
+  /* Global Atmosphere Runtime Controls (synced by AtmosphereContext) */
+  --neon-speed: 1;
+  --neon-intensity: 1;
+
+  /* Shadows & Neon Glow Tokens */
+  --loft-shadow-surface: 0 22px 54px -24px rgba(0, 0, 0, 0.92);
+  --loft-glow-amber: 0 0 28px -8px rgba(255, 176, 0, 0.42);
+  --loft-glow-cyan: 0 0 28px -8px rgba(0, 245, 255, 0.42);
+  --loft-glow-purple: 0 0 28px -8px rgba(157, 0, 255, 0.42);
+  --loft-glow-pink: 0 0 32px -6px rgba(255, 20, 147, 0.58);
+
+  /* Radii Scale */
+  --loft-radius-sm: 0.5rem;
+  --loft-radius-md: 0.875rem;
+  --loft-radius-lg: 1.25rem;
+
+  /* Motion Timing */
+  --loft-ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --loft-duration-fast: 160ms;
+  --loft-duration-base: 260ms;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--neon-black);
+    color: var(--loft-text-primary);
+    font-family: "Prompt", "Plus Jakarta Sans", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+    font-size: clamp(17px, 16.5px + 0.16vw, 18.5px);
+    line-height: 1.72;
+    letter-spacing: 0.012em;
+    color-scheme: dark;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--neon-black);
+    color: var(--loft-text-primary);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Prompt", "Outfit", "Noto Sans Thai", system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: "JetBrains Mono", "Prompt", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--neon-cyan);
+    outline-offset: 2px;
+  }
+}
+
+/* Responsive Typography Scale using CSS clamp() */
+.loft-heading-xl {
+  font-size: clamp(2rem, 1.35rem + 1.9vw, 3.1rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.loft-heading-lg {
+  font-size: clamp(1.45rem, 1.15rem + 1vw, 2.05rem);
+  line-height: 1.26;
+}
+
+.loft-heading-md {
+  font-size: clamp(1.15rem, 1rem + 0.45vw, 1.4rem);
+  line-height: 1.32;
+}
+
+.loft-kpi-value {
+  font-size: clamp(1.45rem, 1.15rem + 1vw, 2rem);
+  line-height: 1.18;
+}
+
+/* Glassmorphism & Subtle Neon Surface Utilities */
+.loft-glass {
+  background: rgba(13, 16, 27, 0.74);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--loft-border-subtle);
+}
+
+.loft-glass-elevated {
+  background: rgba(13, 16, 27, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--loft-border-strong);
+  box-shadow: var(--loft-shadow-surface);
+}
+
+.loft-spark-backdrop {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(0, 245, 255, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(157, 0, 255, 0.1), transparent 38%),
+    radial-gradient(circle at 50% 96%, rgba(255, 176, 0, 0.06), transparent 42%);
+}
+
+.loft-glow-amber {
+  box-shadow: var(--loft-glow-amber);
+}
+
+.loft-glow-cyan {
+  box-shadow: var(--loft-glow-cyan);
+}
+
+.loft-glow-purple {
+  box-shadow: var(--loft-glow-purple);
+}
+
+.loft-glow-pink {
+  box-shadow: var(--loft-glow-pink);
+}
+
+/* Enlarged Luminous Neon Pink Sign — LOFT BAR RAMA 5 */
+.loft-neon-pink-sign {
+  color: #ff79ce;
+  text-shadow:
+    0 0 6px rgba(255, 20, 147, 0.92),
+    0 0 18px rgba(255, 20, 147, 0.68),
+    0 0 36px rgba(157, 0, 255, 0.42);
+}
+
+.loft-neon-pink-sign-hero {
+  color: #ff85d5;
+  text-shadow:
+    0 0 8px rgba(255, 20, 147, 0.95),
+    0 0 24px rgba(255, 20, 147, 0.78),
+    0 0 48px rgba(157, 0, 255, 0.56),
+    0 0 74px rgba(0, 191, 255, 0.28);
+  animation: neon-pulse calc(4.6s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+/* ==========================================================================
+   12 GPU-ONLY NEON LIVE ATMOSPHERE KEYFRAMES
+   (Strictly compositor-only transform / opacity / background-position)
+   ========================================================================== */
+
+/* 1. Neon Pulse */
+@keyframes neon-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 2. Neon Color Cycling (subtle multi-hue ambient gradient shift) */
+@keyframes neon-color-cycle {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* 3. Laser Sweep (diagonal beam sweep with independent speeds) */
+@keyframes laser-sweep-a {
+  0%,
+  100% {
+    transform: translate3d(-6%, -4%, 0) rotate(-26deg) scaleY(1);
+    opacity: 0.24;
+  }
+  45% {
+    transform: translate3d(5%, 3%, 0) rotate(-17deg) scaleY(1.06);
+    opacity: 0.52;
+  }
+  75% {
+    transform: translate3d(-2%, 1%, 0) rotate(-22deg) scaleY(0.98);
+    opacity: 0.34;
+  }
+}
+
+@keyframes laser-sweep-b {
+  0%,
+  100% {
+    transform: translate3d(6%, -3%, 0) rotate(24deg) scaleY(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(-5%, 4%, 0) rotate(14deg) scaleY(1.08);
+    opacity: 0.48;
+  }
+}
+
+/* 4. Floating Particle / Radial Orb Drift */
+@keyframes neon-orb-drift-1 {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6%, -5%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-4%, 6%, 0) scale(0.94);
+  }
+}
+
+@keyframes neon-orb-drift-2 {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(-7%, 5%, 0) scale(1.1);
+  }
+  75% {
+    transform: translate3d(4%, -6%, 0) scale(0.95);
+  }
+}
+
+@keyframes neon-orb-drift-3 {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(5%, 7%, 0) scale(1.06);
+  }
+}
+
+/* 5. Smoke Drift */
+@keyframes smoke-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0%, 0) scale(1);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(5%, -4%, 0) scale(1.09);
+    opacity: 0.54;
+  }
+}
+
+@keyframes smoke-drift-b {
+  0%,
+  100% {
+    transform: translate3d(4%, 2%, 0) scale(1.04);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(-6%, -3%, 0) scale(0.96);
+    opacity: 0.48;
+  }
+}
+
+/* 6. Gradient Flow */
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* 7. Light Beam Rotation */
+@keyframes beam-rotate-cw {
+  0%,
+  100% {
+    transform: rotate(-18deg) scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: rotate(12deg) scale(1.05);
+    opacity: 0.42;
+  }
+}
+
+@keyframes beam-rotate-ccw {
+  0%,
+  100% {
+    transform: rotate(18deg) scale(1.02);
+    opacity: 0.2;
+  }
+  50% {
+    transform: rotate(-14deg) scale(0.96);
+    opacity: 0.38;
+  }
+}
+
+/* 8. Glowing Border Running Effect */
+@keyframes glowing-border-run {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* 9. Sparkle Burst */
+@keyframes sparkle-burst {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.82) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18) rotate(22deg);
+  }
+}
+
+/* 10. Ambient Light Breathing */
+@keyframes ambient-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+/* 11. Light Streak Pass */
+@keyframes light-streak-pass {
+  0% {
+    transform: translate3d(-120%, -35%, 0) rotate(-24deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.65;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(130%, 55%, 0) rotate(-24deg);
+    opacity: 0;
+  }
+}
+
+/* 12. Music Equalizer Bars (GPU scaleY only) */
+@keyframes loft-eq-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.24);
+  }
+  45% {
+    transform: scaleY(0.98);
+  }
+  75% {
+    transform: scaleY(0.52);
+  }
+}
+
+.loft-eq-bar {
+  transform-origin: bottom center;
+  animation: loft-eq-pulse calc(0.95s / var(--neon-speed, 1)) ease-in-out infinite;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   MULTI-LAYER BACKGROUND ELEMENT CLASSES
+   ========================================================================== */
+
+.neon-orb {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.neon-orb-purple {
+  top: -12%;
+  left: -8%;
+  width: min(68vw, 760px);
+  height: min(68vw, 760px);
+  animation: neon-orb-drift-1 calc(22s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-orb-pink {
+  top: 14%;
+  right: -12%;
+  width: min(62vw, 700px);
+  height: min(62vw, 700px);
+  animation: neon-orb-drift-2 calc(26s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-orb-cyan {
+  bottom: -14%;
+  left: 16%;
+  width: min(66vw, 740px);
+  height: min(66vw, 740px);
+  animation: neon-orb-drift-3 calc(29s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-orb-green {
+  bottom: 18%;
+  right: 12%;
+  width: min(46vw, 520px);
+  height: min(46vw, 520px);
+  animation: neon-orb-drift-1 calc(33s / var(--neon-speed, 1)) ease-in-out infinite reverse;
+}
+
+/* Layer 3: Laser Beams */
+.neon-laser-beam {
+  position: absolute;
+  top: -22%;
+  width: 22vw;
+  min-width: 140px;
+  max-width: 300px;
+  height: 145vh;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.neon-laser-1 {
+  left: 10%;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 245, 255, 0.34) 0%,
+    rgba(0, 191, 255, 0.14) 36%,
+    rgba(0, 191, 255, 0) 82%
+  );
+  clip-path: polygon(46% 0%, 54% 0%, 100% 100%, 0% 100%);
+  animation: laser-sweep-a calc(13.5s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-laser-2 {
+  right: 12%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 20, 147, 0.32) 0%,
+    rgba(157, 0, 255, 0.14) 40%,
+    rgba(157, 0, 255, 0) 82%
+  );
+  clip-path: polygon(46% 0%, 54% 0%, 100% 100%, 0% 100%);
+  animation: laser-sweep-b calc(16.2s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-laser-3 {
+  left: 44%;
+  background: linear-gradient(
+    180deg,
+    rgba(157, 0, 255, 0.28) 0%,
+    rgba(0, 245, 255, 0.1) 42%,
+    rgba(7, 7, 11, 0) 80%
+  );
+  clip-path: polygon(47% 0%, 53% 0%, 96% 100%, 4% 100%);
+  animation: beam-rotate-cw calc(21s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-laser-4 {
+  left: 26%;
+  background: linear-gradient(
+    180deg,
+    rgba(57, 255, 20, 0.16) 0%,
+    rgba(0, 245, 255, 0.08) 38%,
+    rgba(7, 7, 11, 0) 76%
+  );
+  clip-path: polygon(48% 0%, 52% 0%, 88% 100%, 12% 100%);
+  animation: beam-rotate-ccw calc(24.5s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-laser-5 {
+  right: 28%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 176, 0, 0.18) 0%,
+    rgba(255, 20, 147, 0.09) 38%,
+    rgba(7, 7, 11, 0) 78%
+  );
+  clip-path: polygon(47% 0%, 53% 0%, 92% 100%, 8% 100%);
+  animation: laser-sweep-a calc(18.8s / var(--neon-speed, 1)) ease-in-out infinite reverse;
+}
+
+/* Layer 5: Atmospheric Smoke / Stage Haze */
+.neon-smoke-layer {
+  position: absolute;
+  inset: -15%;
+  will-change: transform, opacity;
+}
+
+.neon-smoke-1 {
+  background:
+    radial-gradient(ellipse 58% 36% at 24% 68%, rgba(157, 0, 255, 0.15), transparent 68%),
+    radial-gradient(ellipse 50% 34% at 76% 32%, rgba(0, 191, 255, 0.12), transparent 66%);
+  animation: smoke-drift-a calc(26s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-smoke-2 {
+  background:
+    radial-gradient(ellipse 62% 38% at 72% 76%, rgba(255, 20, 147, 0.13), transparent 68%),
+    radial-gradient(ellipse 46% 32% at 28% 24%, rgba(0, 245, 255, 0.1), transparent 66%);
+  animation: smoke-drift-b calc(34s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-smoke-3 {
+  background:
+    radial-gradient(ellipse 54% 30% at 50% 52%, rgba(255, 176, 0, 0.07), transparent 66%),
+    radial-gradient(ellipse 44% 28% at 52% 84%, rgba(57, 255, 20, 0.07), transparent 68%);
+  animation: smoke-drift-a calc(39s / var(--neon-speed, 1)) ease-in-out infinite reverse;
+}
+
+/* Layer 6: Light Streaks */
+.neon-light-streak {
+  position: absolute;
+  height: 2px;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+}
+
+.neon-streak-1 {
+  top: 22%;
+  left: -10%;
+  width: 44vw;
+  background: linear-gradient(90deg, transparent, #00f5ff, #00bfff, transparent);
+  box-shadow: 0 0 14px rgba(0, 245, 255, 0.7);
+  animation: light-streak-pass calc(11.4s / var(--neon-speed, 1)) linear infinite;
+}
+
+.neon-streak-2 {
+  top: 56%;
+  left: -12%;
+  width: 38vw;
+  background: linear-gradient(90deg, transparent, #ff1493, #9d00ff, transparent);
+  box-shadow: 0 0 14px rgba(255, 20, 147, 0.7);
+  animation: light-streak-pass calc(15.2s / var(--neon-speed, 1)) linear infinite;
+  animation-delay: -5.4s;
+}
+
+.neon-streak-3 {
+  top: 76%;
+  left: -8%;
+  width: 34vw;
+  background: linear-gradient(90deg, transparent, #ffb000, #ff1493, transparent);
+  box-shadow: 0 0 12px rgba(255, 176, 0, 0.55);
+  animation: light-streak-pass calc(18.6s / var(--neon-speed, 1)) linear infinite;
+  animation-delay: -9.1s;
+}
+
+.neon-streak-4 {
+  top: 38%;
+  left: -14%;
+  width: 30vw;
+  background: linear-gradient(90deg, transparent, #39ff14, #00f5ff, transparent);
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.5);
+  animation: light-streak-pass calc(21.5s / var(--neon-speed, 1)) linear infinite;
+  animation-delay: -12.3s;
+}
+
+/* Layer 7: Ambient Light Breathing */
+.neon-ambient-breathe {
+  animation: ambient-breathe calc(10.5s / var(--neon-speed, 1)) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Sparkle helper */
+.neon-sparkle-icon {
+  animation: sparkle-burst calc(4.8s / var(--neon-speed, 1)) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* ==========================================================================
+   NEON CARD & BUTTON SYSTEM
+   ========================================================================== */
+
+/* Menu Card: Dark Glass + Running Light Border on Hover */
+.neon-menu-card {
+  position: relative;
+  background: rgba(13, 16, 28, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition:
+    transform 240ms var(--loft-ease-settle),
+    border-color 240ms var(--loft-ease-settle),
+    box-shadow 260ms var(--loft-ease-settle),
+    background-color 240ms var(--loft-ease-settle);
+}
+
+.neon-menu-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(120deg, #ff1493, #9d00ff, #00f5ff, #ffb000, #ff1493);
+  background-size: 260% 260%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.neon-menu-card:hover {
+  transform: translate3d(0, -3px, 0);
+  background: rgba(18, 22, 38, 0.88);
+  box-shadow:
+    0 18px 40px -20px rgba(0, 0, 0, 0.92),
+    0 0 26px -10px rgba(255, 176, 0, 0.34);
+}
+
+.neon-menu-card:hover::before {
+  opacity: 1;
+  animation: glowing-border-run calc(4.2s / var(--neon-speed, 1)) linear infinite;
+}
+
+/* Drink Card: Cool Cyan / Blue / Purple Ambient Glow + Hover Lift + Sheen Reflection */
+.neon-drink-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    rgba(10, 18, 34, 0.82) 0%,
+    rgba(16, 13, 34, 0.84) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 245, 255, 0.24);
+  box-shadow:
+    0 12px 32px -20px rgba(0, 0, 0, 0.9),
+    0 0 24px -14px rgba(0, 191, 255, 0.42);
+  transition:
+    transform 260ms var(--loft-ease-settle),
+    border-color 260ms var(--loft-ease-settle),
+    box-shadow 260ms var(--loft-ease-settle);
+}
+
+.neon-drink-card::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: -75%;
+  width: 55%;
+  height: 170%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 245, 255, 0.16) 45%,
+    rgba(255, 255, 255, 0.22) 52%,
+    transparent 100%
+  );
+  transform: skewX(-22deg) translate3d(0, 0, 0);
+  pointer-events: none;
+  transition: transform 620ms var(--loft-ease-settle);
+}
+
+.neon-drink-card:hover {
+  transform: translate3d(0, -4px, 0);
+  border-color: rgba(0, 245, 255, 0.62);
+  box-shadow:
+    0 20px 44px -20px rgba(0, 0, 0, 0.94),
+    0 0 32px -10px rgba(0, 245, 255, 0.55),
+    0 0 28px -14px rgba(157, 0, 255, 0.48);
+}
+
+.neon-drink-card:hover::after {
+  transform: skewX(-22deg) translate3d(380%, 0, 0);
+}
+
+/* Promotion Card: Slow Animated Multi-Color Gradient Border (Non-Flashing) */
+.neon-promo-card {
+  position: relative;
+  background: rgba(15, 16, 30, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid transparent;
+  box-shadow:
+    0 20px 46px -22px rgba(0, 0, 0, 0.92),
+    0 0 30px -12px rgba(255, 20, 147, 0.36);
+  transition:
+    transform 260ms var(--loft-ease-settle),
+    box-shadow 260ms var(--loft-ease-settle);
+}
+
+.neon-promo-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(125deg, #ff1493, #9d00ff, #00f5ff, #ffb000, #ff1493);
+  background-size: 280% 280%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: gradient-flow calc(9.5s / var(--neon-speed, 1)) ease-in-out infinite;
+}
+
+.neon-promo-card:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow:
+    0 24px 52px -20px rgba(0, 0, 0, 0.96),
+    0 0 38px -10px rgba(255, 20, 147, 0.48),
+    0 0 30px -12px rgba(0, 245, 255, 0.36);
+}
+
+/* Booking Button: Neon Pulse + Expanding Glow on Hover + Press Feedback */
+.neon-booking-btn {
+  position: relative;
+  background: linear-gradient(105deg, #ff1493 0%, #9d00ff 52%, #00bfff 100%);
+  background-size: 200% 200%;
+  color: #ffffff;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 0 22px -4px rgba(255, 20, 147, 0.68),
+    0 0 36px -10px rgba(157, 0, 255, 0.56);
+  animation: neon-color-cycle calc(8.5s / var(--neon-speed, 1)) ease-in-out infinite;
+  transition:
+    transform 180ms var(--loft-ease-settle),
+    box-shadow 260ms var(--loft-ease-settle),
+    filter 200ms ease;
+}
+
+.neon-booking-btn:hover {
+  transform: translate3d(0, -2px, 0) scale(1.015);
+  box-shadow:
+    0 0 32px -2px rgba(255, 20, 147, 0.85),
+    0 0 54px -6px rgba(0, 245, 255, 0.65),
+    0 12px 28px -12px rgba(0, 0, 0, 0.85);
+}
+
+.neon-booking-btn:active {
+  transform: translate3d(0, 0, 0) scale(0.97);
+}
+
+/* Neon Glowing Divider */
+.neon-divider-line {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(157, 0, 255, 0.55) 20%,
+    rgba(255, 20, 147, 0.8) 42%,
+    rgba(0, 245, 255, 0.82) 64%,
+    rgba(255, 176, 0, 0.55) 84%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(0, 245, 255, 0.35);
+}
+
+/* Subtle Ambient Spark Particles (Legacy helper preserved) */
+@keyframes loft-spark-float {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: translate3d(0, -10px, 0) scale(1.2);
+  }
+}
+
+.loft-spark-dot {
+  animation: loft-spark-float calc(6s / var(--neon-speed, 1)) ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Announcement Ticker Keyframes */
+@keyframes loft-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes loft-soft-fade {
+  0%,
+  100% {
+    opacity: 0.88;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes loft-soft-glow {
+  0%,
+  100% {
+    opacity: 0.9;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.08);
+  }
+}
+
+@keyframes loft-slide-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-loft-marquee {
+  animation: loft-marquee var(--marquee-duration, 32s) linear infinite;
+  will-change: transform;
+}
+
+.animate-loft-marquee:hover,
+.animate-loft-marquee[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+.animate-loft-fade {
+  animation: loft-soft-fade 4s ease-in-out infinite;
+}
+
+.animate-loft-glow {
+  animation: loft-soft-glow 3.6s ease-in-out infinite;
+}
+
+.animate-loft-slide {
+  animation: loft-slide-in 320ms var(--loft-ease-settle) both;
+}
+
+/* Color-Cycling Neon Announcement Ticker */
+@keyframes loft-neon-rainbow-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes loft-neon-glow-cycle {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(0, 245, 255, 0.85))
+      drop-shadow(0 0 14px rgba(0, 191, 255, 0.45));
+  }
+  25% {
+    filter: drop-shadow(0 0 6px rgba(255, 20, 147, 0.9))
+      drop-shadow(0 0 14px rgba(157, 0, 255, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(255, 176, 0, 0.9))
+      drop-shadow(0 0 14px rgba(255, 20, 147, 0.45));
+  }
+  75% {
+    filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.85))
+      drop-shadow(0 0 14px rgba(0, 245, 255, 0.45));
+  }
+}
+
+.loft-ticker-neon-bar {
+  background: linear-gradient(
+    90deg,
+    rgba(7, 8, 16, 0.94) 0%,
+    rgba(14, 10, 28, 0.94) 50%,
+    rgba(7, 8, 16, 0.94) 100%
+  );
+  border-bottom: 1px solid rgba(0, 245, 255, 0.24);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 20, 147, 0.22),
+    0 4px 20px -10px rgba(0, 245, 255, 0.4);
+}
+
+.loft-ticker-neon-text {
+  background-image: linear-gradient(
+    90deg,
+    #00f5ff 0%,
+    #00bfff 16%,
+    #c04bff 32%,
+    #ff1493 48%,
+    #ffb000 64%,
+    #39ff14 82%,
+    #00f5ff 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation:
+    loft-neon-rainbow-shift 6.5s linear infinite,
+    loft-neon-glow-cycle 8s ease-in-out infinite;
+  will-change: background-position, filter;
+}
+
+.loft-ticker-neon-badge {
+  background-image: linear-gradient(
+    90deg,
+    #ffb000 0%,
+    #ff1493 33%,
+    #00f5ff 66%,
+    #39ff14 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: loft-neon-rainbow-shift 4.8s linear infinite;
+}
+
+.animate-loft-marquee[data-paused="true"] .loft-ticker-neon-text,
+.animate-loft-marquee[data-paused="true"] .loft-ticker-neon-badge {
+  animation-play-state: paused;
+}
+
+/* Global Pause when Tab is Hidden or Reduced Motion Active */
+html[data-neon-paused="true"] .neon-orb,
+html[data-neon-paused="true"] .neon-laser-beam,
+html[data-neon-paused="true"] .neon-smoke-layer,
+html[data-neon-paused="true"] .neon-light-streak,
+html[data-neon-paused="true"] .neon-ambient-breathe,
+html[data-neon-paused="true"] .neon-sparkle-icon,
+html[data-neon-paused="true"] .neon-promo-card::before,
+html[data-neon-paused="true"] .neon-booking-btn,
+html[data-neon-paused="true"] .loft-neon-pink-sign-hero,
+html[data-neon-paused="true"] .loft-eq-bar {
+  animation-play-state: paused !important;
+}
+
+/* Accessibility: Strict Reduced Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-loft-marquee,
+  .animate-loft-fade,
+  .animate-loft-glow,
+  .animate-loft-slide,
+  .loft-ticker-neon-text,
+  .loft-ticker-neon-badge,
+  .loft-spark-dot,
+  .loft-eq-bar,
+  .loft-neon-pink-sign-hero,
+  .neon-orb,
+  .neon-laser-beam,
+  .neon-smoke-layer,
+  .neon-light-streak,
+  .neon-ambient-breathe,
+  .neon-sparkle-icon,
+  .neon-promo-card::before,
+  .neon-menu-card:hover::before,
+  .neon-booking-btn {
+    animation: none !important;
+  }
+
+  .loft-ticker-neon-text,
+  .loft-ticker-neon-badge {
+    color: #00f5ff !important;
+    -webkit-text-fill-color: #00f5ff !important;
+    background: none !important;
+  }
+}

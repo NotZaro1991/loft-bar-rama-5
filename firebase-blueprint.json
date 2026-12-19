@@ -1,0 +1,383 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authorized LOFT BAR staff, manager, admin, or owner account with RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "STAFF"] },
+        "isActive": { "type": "boolean" },
+        "staffCanEditStock": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["uid", "username", "email", "displayName", "role", "isActive", "staffCanEditStock", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Menu product category referenced by Category ID across products.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameTh": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameEn": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "icon": { "type": "string", "maxLength": 40 },
+        "displayOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "isRegulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "nameTh", "nameEn", "description", "imageUrl", "icon", "displayOrder", "isActive", "isRegulated", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public LOFT BAR menu product linked by categoryId. Never contains internal cost or recipe formulas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameTh": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameEn": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "regularPrice": { "type": "number" },
+        "specialPrice": { "type": "number" },
+        "priceNote": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["available", "out_of_stock", "disabled"] },
+        "isVisibleOnWeb": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isDeleted": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "categoryId", "nameTh", "nameEn", "description", "regularPrice", "priceNote", "imageUrl", "status", "isVisibleOnWeb", "isFeatured", "isDeleted", "displayOrder", "createdAt", "updatedAt", "updatedBy", "updatedByName"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Promotional offer separating regular and promotional prices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleTh": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "promoType": { "type": "string", "enum": ["single", "set", "package", "special_price", "scheduled"] },
+        "productIds": { "type": "array" },
+        "regularPrice": { "type": "number" },
+        "promoPrice": { "type": "number" },
+        "startAt": { "type": "string", "maxLength": 40 },
+        "endAt": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "isVisibleOnWeb": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "titleTh", "titleEn", "description", "promoType", "productIds", "regularPrice", "promoPrice", "startAt", "endAt", "isActive", "isVisibleOnWeb", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ProductImage": {
+      "title": "ProductImage",
+      "description": "Managed product or category image asset metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "uploadedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "url", "categoryId", "productId", "isPublic", "createdAt", "updatedAt", "uploadedBy"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Internal ingredient vendor / supplier master record (Manager/Admin/Owner only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "contactName", "phone", "notes", "isActive", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Internal raw ingredient with purchase price, unit conversion, net usable quantity, and standard unit cost.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["meat", "seafood", "vegetable", "seasoning", "dry_goods", "beverage", "packaging", "other"] },
+        "purchasePrice": { "type": "number" },
+        "purchaseQty": { "type": "number" },
+        "purchaseUnit": { "type": "string", "enum": ["kg", "g", "L", "ml", "piece", "pack", "bottle"] },
+        "netUsableQty": { "type": "number" },
+        "usageUnit": { "type": "string", "enum": ["g", "ml", "piece", "pack", "bottle", "kg", "L"] },
+        "standardCostPerUnit": { "type": "number" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "lastPriceUpdatedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "category", "purchasePrice", "purchaseQty", "purchaseUnit", "netUsableQty", "usageUnit", "standardCostPerUnit", "supplierId", "supplierName", "notes", "isActive", "lastPriceUpdatedAt", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "IngredientPriceHistory": {
+      "title": "IngredientPriceHistory",
+      "description": "Immutable ingredient price change history for retroactive cost audit and price surge alerts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ingredientName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "oldPurchasePrice": { "type": "number" },
+        "newPurchasePrice": { "type": "number" },
+        "oldCostPerUnit": { "type": "number" },
+        "newCostPerUnit": { "type": "number" },
+        "changePercent": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "changedBy": { "type": "string", "maxLength": 128 },
+        "changedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ingredientId", "ingredientName", "oldPurchasePrice", "newPurchasePrice", "oldCostPerUnit", "newCostPerUnit", "changePercent", "reason", "changedBy", "changedByName", "createdAt"]
+    },
+    "Recipe": {
+      "title": "Recipe",
+      "description": "Internal menu recipe cost header linked to a public productId (strictly isolated from public website).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "costingMethod": { "type": "string", "enum": ["yield", "waste_factor"] },
+        "packagingCost": { "type": "number" },
+        "overheadCost": { "type": "number" },
+        "targetFoodCostPct": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "productId", "productName", "categoryId", "costingMethod", "packagingCost", "overheadCost", "targetFoodCostPct", "notes", "isActive", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "RecipeItem": {
+      "title": "RecipeItem",
+      "description": "Ingredient line item inside a menu recipe with quantity, usage unit, and waste percentage.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recipeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ingredientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ingredientName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["g", "ml", "piece", "pack", "bottle", "kg", "L"] },
+        "wastePercent": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "recipeId", "ingredientId", "ingredientName", "quantity", "unit", "wastePercent", "notes", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Planned operating, ingredient, food category, or beverage budget with 80%/90%/100% alert thresholds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "scope": { "type": "string", "enum": ["daily", "weekly", "monthly", "ingredient", "food_category", "beverage"] },
+        "categoryTag": { "type": "string", "maxLength": 80 },
+        "periodStart": { "type": "string", "maxLength": 20 },
+        "periodEnd": { "type": "string", "maxLength": 20 },
+        "plannedAmount": { "type": "number" },
+        "alertThreshold1": { "type": "number" },
+        "alertThreshold2": { "type": "number" },
+        "alertThreshold3": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "name", "scope", "categoryTag", "periodStart", "periodEnd", "plannedAmount", "alertThreshold1", "alertThreshold2", "alertThreshold3", "notes", "isActive", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Actual ingredient/supply purchase transaction tracked against budgets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ingredientId": { "type": "string", "maxLength": 128 },
+        "ingredientName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "maxLength": 160 },
+        "budgetScope": { "type": "string", "enum": ["daily", "weekly", "monthly", "ingredient", "food_category", "beverage"] },
+        "categoryTag": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["kg", "g", "L", "ml", "piece", "pack", "bottle"] },
+        "totalAmount": { "type": "number" },
+        "purchaseDate": { "type": "string", "maxLength": 20 },
+        "invoiceRef": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "ingredientId", "ingredientName", "supplierId", "supplierName", "budgetScope", "categoryTag", "quantity", "unit", "totalAmount", "purchaseDate", "invoiceRef", "notes", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Daily menu sales record with revenue and historical unit cost snapshot for accurate gross profit analytics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "categoryId": { "type": "string", "maxLength": 128 },
+        "quantitySold": { "type": "number" },
+        "unitSellingPrice": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "unitCostSnapshot": { "type": "number" },
+        "totalCostSnapshot": { "type": "number" },
+        "saleDate": { "type": "string", "maxLength": 20 },
+        "channel": { "type": "string", "enum": ["dine_in", "takeaway", "event", "other"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "productName", "categoryId", "quantitySold", "unitSellingPrice", "totalRevenue", "unitCostSnapshot", "totalCostSnapshot", "saleDate", "channel", "notes", "recordedBy", "recordedByName", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operating expense record separated from ingredient COGS for accurate Net Profit reporting.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["rent", "utilities", "staff", "marketing", "maintenance", "supplies", "other"] },
+        "budgetScope": { "type": "string", "enum": ["daily", "weekly", "monthly", "ingredient", "food_category", "beverage"] },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "category", "budgetScope", "amount", "expenseDate", "notes", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "SmartAlert": {
+      "title": "SmartAlert",
+      "description": "Tracked cost, margin, and budget alert with resolution status and actionable recommendation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "alertType": { "type": "string", "enum": ["ingredient_price_up", "menu_cost_up", "food_cost_over", "loss_making_menu", "budget_80", "budget_90", "budget_100", "incomplete_data"] },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "recommendation": { "type": "string", "maxLength": 600 },
+        "relatedEntityId": { "type": "string", "maxLength": 128 },
+        "isResolved": { "type": "boolean" },
+        "resolvedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "alertType", "severity", "title", "message", "recommendation", "relatedEntityId", "isResolved", "resolvedBy", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable audit trail recording all catalog, ingredient, recipe, budget, and configuration changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "STAFF"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "entityType": { "type": "string", "enum": ["product", "category", "promotion", "image", "user", "settings", "import", "supplier", "ingredient", "recipe", "budget", "purchase", "sale", "expense", "alert"] },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityName": { "type": "string", "maxLength": 200 },
+        "oldValue": { "type": "string", "maxLength": 2000 },
+        "newValue": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "actorName", "actorRole", "action", "entityType", "entityId", "entityName", "oldValue", "newValue", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global LOFT BAR store and compliance settings.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["THB"] },
+        "defaultLanguage": { "type": "string", "enum": ["th", "en"] },
+        "ageVerificationEnabled": { "type": "boolean" },
+        "showRegulatedBeverages": { "type": "boolean" },
+        "allowStaffStockEdit": { "type": "boolean" },
+        "businessHoursTh": { "type": "string", "maxLength": 120 },
+        "businessHoursEn": { "type": "string", "maxLength": 120 },
+        "addressTh": { "type": "string", "maxLength": 300 },
+        "addressEn": { "type": "string", "maxLength": 300 },
+        "phoneNumber": { "type": "string", "maxLength": 40 },
+        "lineOaUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "maxLoginAttempts": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["brandName", "currency", "defaultLanguage", "ageVerificationEnabled", "showRegulatedBeverages", "allowStaffStockEdit", "businessHoursTh", "businessHoursEn", "addressTh", "addressEn", "phoneNumber", "lineOaUrl", "instagramUrl", "facebookUrl", "maxLoginAttempts", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "Authorized LOFT BAR team members and RBAC roles." },
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Product categories with sort order and visibility state." },
+    "/products/{productId}": { "schema": { "$ref": "#/entities/Product" }, "description": "Public LOFT BAR menu items (zero internal cost data)." },
+    "/promotions/{promotionId}": { "schema": { "$ref": "#/entities/Promotion" }, "description": "Single, set, package, and scheduled promotions." },
+    "/product_images/{imageId}": { "schema": { "$ref": "#/entities/ProductImage" }, "description": "Managed image assets for products and categories." },
+    "/suppliers/{supplierId}": { "schema": { "$ref": "#/entities/Supplier" }, "description": "Internal ingredient suppliers (Manager/Admin/Owner only)." },
+    "/ingredients/{ingredientId}": { "schema": { "$ref": "#/entities/Ingredient" }, "description": "Internal raw ingredients and unit costs (Manager/Admin/Owner only)." },
+    "/ingredient_price_history/{historyId}": { "schema": { "$ref": "#/entities/IngredientPriceHistory" }, "description": "Immutable ingredient price history (Manager/Admin/Owner only)." },
+    "/recipes/{recipeId}": { "schema": { "$ref": "#/entities/Recipe" }, "description": "Internal menu recipe cost configs (Manager/Admin/Owner only)." },
+    "/recipe_items/{itemId}": { "schema": { "$ref": "#/entities/RecipeItem" }, "description": "Internal recipe ingredient lines (Manager/Admin/Owner only)." },
+    "/budgets/{budgetId}": { "schema": { "$ref": "#/entities/Budget" }, "description": "Planned budgets with 80%/90%/100% alert thresholds." },
+    "/purchases/{purchaseId}": { "schema": { "$ref": "#/entities/Purchase" }, "description": "Actual ingredient/supply purchases." },
+    "/sales/{saleId}": { "schema": { "$ref": "#/entities/Sale" }, "description": "Daily menu sales records with cost snapshots." },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Operating expenses separated from COGS." },
+    "/alerts/{alertId}": { "schema": { "$ref": "#/entities/SmartAlert" }, "description": "Tracked cost, margin, and budget alerts." },
+    "/activity_logs/{logId}": { "schema": { "$ref": "#/entities/ActivityLog" }, "description": "Immutable audit logs of all changes." },
+    "/system_settings/{settingId}": { "schema": { "$ref": "#/entities/SystemSettings" }, "description": "Storewide website, contact, and compliance settings." }
+  }
+}

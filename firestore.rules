@@ -1,0 +1,947 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -----------------------------------------------------------------------
+    // 0. GLOBAL SAFETY NET (Default Deny)
+    // -----------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. GLOBAL PRIMITIVE HELPERS
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAuth() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedAuth() && request.auth.token.email == 'hs8vqy@gmail.com';
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasActiveUserDoc() {
+      return isVerifiedAuth()
+        && exists(userDocPath(request.auth.uid))
+        && get(userDocPath(request.auth.uid)).data.isActive == true;
+    }
+
+    function currentUserRole() {
+      return isBootstrappedOwner()
+        ? 'OWNER'
+        : (hasActiveUserDoc() ? get(userDocPath(request.auth.uid)).data.role : 'NONE');
+    }
+
+    function isOwner() {
+      return currentUserRole() == 'OWNER';
+    }
+
+    function isAdmin() {
+      return currentUserRole() == 'ADMIN';
+    }
+
+    function isManager() {
+      return currentUserRole() == 'MANAGER';
+    }
+
+    function isAdminOrOwner() {
+      return isOwner() || isAdmin();
+    }
+
+    function isManagerOrAbove() {
+      return isOwner() || isAdmin() || isManager();
+    }
+
+    function isStaffOrAbove() {
+      return isManagerOrAbove() || currentUserRole() == 'STAFF';
+    }
+
+    function staffCanEditStock() {
+      return currentUserRole() == 'STAFF'
+        && get(userDocPath(request.auth.uid)).data.staffCanEditStock == true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. VALIDATION BLUEPRINTS (Anti-Update-Gap & Strict Schema Enforcement)
+    // -----------------------------------------------------------------------
+    function isValidUserAccount(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'email', 'displayName', 'role',
+          'isActive', 'staffCanEditStock', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'email', 'displayName', 'role',
+          'isActive', 'staffCanEditStock', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 64
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['OWNER', 'ADMIN', 'MANAGER', 'STAFF']
+        && data.isActive is bool
+        && data.staffCanEditStock is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'id', 'nameTh', 'nameEn', 'description', 'imageUrl', 'icon',
+          'displayOrder', 'isActive', 'isRegulated', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'nameTh', 'nameEn', 'description', 'imageUrl', 'icon',
+          'displayOrder', 'isActive', 'isRegulated', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.nameTh is string && data.nameTh.size() >= 1 && data.nameTh.size() <= 120
+        && data.nameEn is string && data.nameEn.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.imageUrl is string && data.imageUrl.size() <= 1000
+        && data.icon is string && data.icon.size() <= 40
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 10000
+        && data.isActive is bool
+        && data.isRegulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'categoryId', 'nameTh', 'nameEn', 'description', 'regularPrice',
+          'priceNote', 'imageUrl', 'status', 'isVisibleOnWeb', 'isFeatured',
+          'isDeleted', 'displayOrder', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName'
+        ])
+        && data.keys().hasOnly([
+          'id', 'categoryId', 'nameTh', 'nameEn', 'description', 'regularPrice',
+          'specialPrice', 'priceNote', 'imageUrl', 'status', 'isVisibleOnWeb',
+          'isFeatured', 'isDeleted', 'displayOrder', 'createdAt', 'updatedAt',
+          'updatedBy', 'updatedByName'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.categoryId)
+        && data.nameTh is string && data.nameTh.size() >= 1 && data.nameTh.size() <= 160
+        && data.nameEn is string && data.nameEn.size() <= 160
+        && data.description is string && data.description.size() <= 1000
+        && data.regularPrice is number && data.regularPrice >= 0 && data.regularPrice <= 1000000
+        && (!('specialPrice' in data) || data.specialPrice == null || (data.specialPrice is number && data.specialPrice >= 0 && data.specialPrice <= 1000000))
+        && data.priceNote is string && data.priceNote.size() <= 120
+        && data.imageUrl is string && data.imageUrl.size() <= 1000
+        && data.status in ['available', 'out_of_stock', 'disabled']
+        && data.isVisibleOnWeb is bool
+        && data.isFeatured is bool
+        && data.isDeleted is bool
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120;
+    }
+
+    function isValidPromotion(data) {
+      return data.keys().hasAll([
+          'id', 'titleTh', 'titleEn', 'description', 'promoType', 'productIds',
+          'regularPrice', 'promoPrice', 'startAt', 'endAt', 'isActive',
+          'isVisibleOnWeb', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'titleTh', 'titleEn', 'description', 'promoType', 'productIds',
+          'regularPrice', 'promoPrice', 'startAt', 'endAt', 'isActive',
+          'isVisibleOnWeb', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.titleTh is string && data.titleTh.size() >= 1 && data.titleTh.size() <= 160
+        && data.titleEn is string && data.titleEn.size() <= 160
+        && data.description is string && data.description.size() <= 1000
+        && data.promoType in ['single', 'set', 'package', 'special_price', 'scheduled']
+        && data.productIds is list && data.productIds.size() <= 20
+        && (data.productIds.size() == 0 || data.productIds[0] is string)
+        && data.regularPrice is number && data.regularPrice >= 0 && data.regularPrice <= 1000000
+        && data.promoPrice is number && data.promoPrice >= 0 && data.promoPrice <= 1000000
+        && data.startAt is string && data.startAt.size() <= 40
+        && data.endAt is string && data.endAt.size() <= 40
+        && data.isActive is bool
+        && data.isVisibleOnWeb is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidProductImage(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'url', 'categoryId', 'productId',
+          'isPublic', 'createdAt', 'updatedAt', 'uploadedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'url', 'categoryId', 'productId',
+          'isPublic', 'createdAt', 'updatedAt', 'uploadedBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 1000
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && data.productId is string && data.productId.size() <= 128
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.uploadedBy is string && data.uploadedBy == request.auth.uid && data.uploadedBy.size() <= 128;
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'contactName', 'phone', 'notes', 'isActive',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'contactName', 'phone', 'notes', 'isActive',
+          'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.contactName is string && data.contactName.size() <= 120
+        && data.phone is string && data.phone.size() <= 40
+        && data.notes is string && data.notes.size() <= 500
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidIngredient(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'purchasePrice', 'purchaseQty', 'purchaseUnit',
+          'netUsableQty', 'usageUnit', 'standardCostPerUnit', 'supplierId', 'supplierName',
+          'notes', 'isActive', 'lastPriceUpdatedAt', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'category', 'purchasePrice', 'purchaseQty', 'purchaseUnit',
+          'netUsableQty', 'usageUnit', 'standardCostPerUnit', 'supplierId', 'supplierName',
+          'notes', 'isActive', 'lastPriceUpdatedAt', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.category in ['meat', 'seafood', 'vegetable', 'seasoning', 'dry_goods', 'beverage', 'packaging', 'other']
+        && data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 10000000
+        && data.purchaseQty is number && data.purchaseQty > 0 && data.purchaseQty <= 1000000
+        && data.purchaseUnit in ['kg', 'g', 'L', 'ml', 'piece', 'pack', 'bottle']
+        && data.netUsableQty is number && data.netUsableQty > 0 && data.netUsableQty <= 100000000
+        && data.usageUnit in ['g', 'ml', 'piece', 'pack', 'bottle', 'kg', 'L']
+        && data.standardCostPerUnit is number && data.standardCostPerUnit >= 0 && data.standardCostPerUnit <= 10000000
+        && data.supplierId is string && data.supplierId.size() <= 128
+        && data.supplierName is string && data.supplierName.size() <= 160
+        && data.notes is string && data.notes.size() <= 500
+        && data.isActive is bool
+        && data.lastPriceUpdatedAt is string && data.lastPriceUpdatedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidPriceHistory(data) {
+      return data.keys().hasAll([
+          'id', 'ingredientId', 'ingredientName', 'oldPurchasePrice', 'newPurchasePrice',
+          'oldCostPerUnit', 'newCostPerUnit', 'changePercent', 'reason',
+          'changedBy', 'changedByName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ingredientId', 'ingredientName', 'oldPurchasePrice', 'newPurchasePrice',
+          'oldCostPerUnit', 'newCostPerUnit', 'changePercent', 'reason',
+          'changedBy', 'changedByName', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ingredientId)
+        && data.ingredientName is string && data.ingredientName.size() >= 1 && data.ingredientName.size() <= 160
+        && data.oldPurchasePrice is number && data.oldPurchasePrice >= 0 && data.oldPurchasePrice <= 10000000
+        && data.newPurchasePrice is number && data.newPurchasePrice >= 0 && data.newPurchasePrice <= 10000000
+        && data.oldCostPerUnit is number && data.oldCostPerUnit >= 0 && data.oldCostPerUnit <= 10000000
+        && data.newCostPerUnit is number && data.newCostPerUnit >= 0 && data.newCostPerUnit <= 10000000
+        && data.changePercent is number && data.changePercent >= -100 && data.changePercent <= 100000
+        && data.reason is string && data.reason.size() <= 300
+        && data.changedBy is string && data.changedBy == request.auth.uid && data.changedBy.size() <= 128
+        && data.changedByName is string && data.changedByName.size() >= 1 && data.changedByName.size() <= 120
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidRecipe(data) {
+      return data.keys().hasAll([
+          'id', 'productId', 'productName', 'categoryId', 'costingMethod',
+          'packagingCost', 'overheadCost', 'targetFoodCostPct', 'notes',
+          'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'productId', 'productName', 'categoryId', 'costingMethod',
+          'packagingCost', 'overheadCost', 'targetFoodCostPct', 'notes',
+          'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && data.costingMethod in ['yield', 'waste_factor']
+        && data.packagingCost is number && data.packagingCost >= 0 && data.packagingCost <= 100000
+        && data.overheadCost is number && data.overheadCost >= 0 && data.overheadCost <= 100000
+        && data.targetFoodCostPct is number && data.targetFoodCostPct >= 5 && data.targetFoodCostPct <= 95
+        && data.notes is string && data.notes.size() <= 500
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidRecipeItem(data) {
+      return data.keys().hasAll([
+          'id', 'recipeId', 'ingredientId', 'ingredientName', 'quantity',
+          'unit', 'wastePercent', 'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recipeId', 'ingredientId', 'ingredientName', 'quantity',
+          'unit', 'wastePercent', 'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.recipeId)
+        && isValidId(data.ingredientId)
+        && data.ingredientName is string && data.ingredientName.size() >= 1 && data.ingredientName.size() <= 160
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.unit in ['g', 'ml', 'piece', 'pack', 'bottle', 'kg', 'L']
+        && data.wastePercent is number && data.wastePercent >= 0 && data.wastePercent < 95
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidBudget(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'scope', 'categoryTag', 'periodStart', 'periodEnd',
+          'plannedAmount', 'alertThreshold1', 'alertThreshold2', 'alertThreshold3',
+          'notes', 'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'scope', 'categoryTag', 'periodStart', 'periodEnd',
+          'plannedAmount', 'alertThreshold1', 'alertThreshold2', 'alertThreshold3',
+          'notes', 'isActive', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.scope in ['daily', 'weekly', 'monthly', 'ingredient', 'food_category', 'beverage']
+        && data.categoryTag is string && data.categoryTag.size() <= 80
+        && data.periodStart is string && data.periodStart.size() >= 8 && data.periodStart.size() <= 20
+        && data.periodEnd is string && data.periodEnd.size() >= 8 && data.periodEnd.size() <= 20
+        && data.plannedAmount is number && data.plannedAmount > 0 && data.plannedAmount <= 100000000
+        && data.alertThreshold1 is number && data.alertThreshold1 >= 10 && data.alertThreshold1 <= 100
+        && data.alertThreshold2 is number && data.alertThreshold2 >= 10 && data.alertThreshold2 <= 100
+        && data.alertThreshold3 is number && data.alertThreshold3 >= 10 && data.alertThreshold3 <= 200
+        && data.notes is string && data.notes.size() <= 500
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll([
+          'id', 'ingredientId', 'ingredientName', 'supplierId', 'supplierName',
+          'budgetScope', 'categoryTag', 'quantity', 'unit', 'totalAmount',
+          'purchaseDate', 'invoiceRef', 'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ingredientId', 'ingredientName', 'supplierId', 'supplierName',
+          'budgetScope', 'categoryTag', 'quantity', 'unit', 'totalAmount',
+          'purchaseDate', 'invoiceRef', 'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.ingredientId is string && data.ingredientId.size() <= 128
+        && data.ingredientName is string && data.ingredientName.size() >= 1 && data.ingredientName.size() <= 160
+        && data.supplierId is string && data.supplierId.size() <= 128
+        && data.supplierName is string && data.supplierName.size() <= 160
+        && data.budgetScope in ['daily', 'weekly', 'monthly', 'ingredient', 'food_category', 'beverage']
+        && data.categoryTag is string && data.categoryTag.size() <= 80
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.unit in ['kg', 'g', 'L', 'ml', 'piece', 'pack', 'bottle']
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000
+        && data.purchaseDate is string && data.purchaseDate.size() >= 8 && data.purchaseDate.size() <= 20
+        && data.invoiceRef is string && data.invoiceRef.size() <= 80
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+          'id', 'productId', 'productName', 'categoryId', 'quantitySold',
+          'unitSellingPrice', 'totalRevenue', 'unitCostSnapshot', 'totalCostSnapshot',
+          'saleDate', 'channel', 'notes', 'recordedBy', 'recordedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'productId', 'productName', 'categoryId', 'quantitySold',
+          'unitSellingPrice', 'totalRevenue', 'unitCostSnapshot', 'totalCostSnapshot',
+          'saleDate', 'channel', 'notes', 'recordedBy', 'recordedByName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && data.quantitySold is number && data.quantitySold > 0 && data.quantitySold <= 100000
+        && data.unitSellingPrice is number && data.unitSellingPrice >= 0 && data.unitSellingPrice <= 1000000
+        && data.totalRevenue is number && data.totalRevenue >= 0 && data.totalRevenue <= 100000000
+        && data.unitCostSnapshot is number && data.unitCostSnapshot >= 0 && data.unitCostSnapshot <= 1000000
+        && data.totalCostSnapshot is number && data.totalCostSnapshot >= 0 && data.totalCostSnapshot <= 100000000
+        && data.saleDate is string && data.saleDate.size() >= 8 && data.saleDate.size() <= 20
+        && data.channel in ['dine_in', 'takeaway', 'event', 'other']
+        && data.notes is string && data.notes.size() <= 400
+        && data.recordedBy is string && data.recordedBy == request.auth.uid && data.recordedBy.size() <= 128
+        && data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'budgetScope', 'amount', 'expenseDate',
+          'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'category', 'budgetScope', 'amount', 'expenseDate',
+          'notes', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.category in ['rent', 'utilities', 'staff', 'marketing', 'maintenance', 'supplies', 'other']
+        && data.budgetScope in ['daily', 'weekly', 'monthly', 'ingredient', 'food_category', 'beverage']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.expenseDate is string && data.expenseDate.size() >= 8 && data.expenseDate.size() <= 20
+        && data.notes is string && data.notes.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidSmartAlert(data) {
+      return data.keys().hasAll([
+          'id', 'alertType', 'severity', 'title', 'message', 'recommendation',
+          'relatedEntityId', 'isResolved', 'resolvedBy', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'alertType', 'severity', 'title', 'message', 'recommendation',
+          'relatedEntityId', 'isResolved', 'resolvedBy', 'createdAt', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.alertType in ['ingredient_price_up', 'menu_cost_up', 'food_cost_over', 'loss_making_menu', 'budget_80', 'budget_90', 'budget_100', 'incomplete_data']
+        && data.severity in ['info', 'warning', 'critical']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.recommendation is string && data.recommendation.size() <= 600
+        && data.relatedEntityId is string && data.relatedEntityId.size() <= 128
+        && data.isResolved is bool
+        && data.resolvedBy is string && data.resolvedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'id', 'actorUid', 'actorEmail', 'actorName', 'actorRole',
+          'action', 'entityType', 'entityId', 'entityName',
+          'oldValue', 'newValue', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'actorUid', 'actorEmail', 'actorName', 'actorRole',
+          'action', 'entityType', 'entityId', 'entityName',
+          'oldValue', 'newValue', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128
+        && data.actorEmail is string && data.actorEmail.size() <= 160
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorRole in ['OWNER', 'ADMIN', 'MANAGER', 'STAFF']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.entityType in [
+          'product', 'category', 'promotion', 'image', 'user', 'settings', 'import',
+          'supplier', 'ingredient', 'recipe', 'budget', 'purchase', 'sale', 'expense', 'alert'
+        ]
+        && data.entityId is string && data.entityId.size() <= 128
+        && data.entityName is string && data.entityName.size() <= 200
+        && data.oldValue is string && data.oldValue.size() <= 2000
+        && data.newValue is string && data.newValue.size() <= 2000
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidSystemSettings(data) {
+      return data.keys().hasAll([
+          'brandName', 'currency', 'defaultLanguage', 'ageVerificationEnabled',
+          'showRegulatedBeverages', 'allowStaffStockEdit', 'businessHoursTh',
+          'businessHoursEn', 'addressTh', 'addressEn', 'phoneNumber',
+          'lineOaUrl', 'instagramUrl', 'facebookUrl', 'maxLoginAttempts',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'brandName', 'currency', 'defaultLanguage', 'ageVerificationEnabled',
+          'showRegulatedBeverages', 'allowStaffStockEdit', 'businessHoursTh',
+          'businessHoursEn', 'addressTh', 'addressEn', 'phoneNumber',
+          'lineOaUrl', 'instagramUrl', 'facebookUrl', 'maxLoginAttempts',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.currency == 'THB'
+        && data.defaultLanguage in ['th', 'en']
+        && data.ageVerificationEnabled is bool
+        && data.showRegulatedBeverages is bool
+        && data.allowStaffStockEdit is bool
+        && data.businessHoursTh is string && data.businessHoursTh.size() <= 120
+        && data.businessHoursEn is string && data.businessHoursEn.size() <= 120
+        && data.addressTh is string && data.addressTh.size() <= 300
+        && data.addressEn is string && data.addressEn.size() <= 300
+        && data.phoneNumber is string && data.phoneNumber.size() <= 40
+        && data.lineOaUrl is string && data.lineOaUrl.size() <= 300
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.facebookUrl is string && data.facebookUrl.size() <= 300
+        && data.maxLoginAttempts is number && data.maxLoginAttempts >= 3 && data.maxLoginAttempts <= 20
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. COLLECTION RULES
+    // -----------------------------------------------------------------------
+
+    // Connection health check sentinel
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // USERS (Strict PII Isolation & Zero Self-Role Escalation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedAuth() && (request.auth.uid == userId || isAdminOrOwner());
+      allow list: if isAdminOrOwner();
+      allow create: if isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && (
+          isOwner()
+          || (isBootstrappedOwner() && userId == request.auth.uid && incoming().role == 'OWNER')
+        );
+      allow update: if isValidId(userId)
+        && isValidUserAccount(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && (
+          (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'role', 'isActive', 'staffCanEditStock', 'updatedAt', 'updatedBy']))
+          || (isVerifiedAuth() && request.auth.uid == userId && incoming().role == existing().role && incoming().isActive == existing().isActive && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt', 'updatedBy']))
+        );
+      allow delete: if isValidId(userId) && isOwner() && userId != request.auth.uid;
+    }
+
+    // CATEGORIES (Public active read; Manager/Admin/Owner write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isStaffOrAbove());
+      allow list: if existing().isActive == true || isStaffOrAbove();
+      allow create: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameTh', 'nameEn', 'description', 'imageUrl', 'icon',
+          'displayOrder', 'isActive', 'isRegulated', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdminOrOwner();
+    }
+
+    // PRODUCTS (Public Menu — Strictly NO internal recipe/cost fields ever)
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        (existing().isVisibleOnWeb == true && existing().isDeleted == false && existing().status in ['available', 'out_of_stock'])
+        || isStaffOrAbove()
+      );
+      allow list: if (
+        (existing().isVisibleOnWeb == true && existing().isDeleted == false && existing().status in ['available', 'out_of_stock'])
+        || isStaffOrAbove()
+      );
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && (
+          exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+          || existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        );
+      allow update: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().categoryId == existing().categoryId
+          || exists(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        )
+        && (
+          (isOwner() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'categoryId', 'nameTh', 'nameEn', 'description', 'regularPrice',
+            'specialPrice', 'priceNote', 'imageUrl', 'status', 'isVisibleOnWeb',
+            'isFeatured', 'isDeleted', 'displayOrder', 'updatedAt', 'updatedBy', 'updatedByName'
+          ]))
+          ||
+          ((isAdmin() || isManager()) && existing().isDeleted == false && incoming().diff(existing()).affectedKeys().hasOnly([
+            'categoryId', 'nameTh', 'nameEn', 'description', 'regularPrice',
+            'specialPrice', 'priceNote', 'imageUrl', 'status', 'isVisibleOnWeb',
+            'isFeatured', 'isDeleted', 'displayOrder', 'updatedAt', 'updatedBy', 'updatedByName'
+          ]))
+          ||
+          (staffCanEditStock()
+            && existing().isDeleted == false
+            && incoming().status in ['available', 'out_of_stock']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'updatedBy', 'updatedByName']))
+        );
+      allow delete: if isValidId(productId) && isOwner();
+    }
+
+    // PROMOTIONS
+    match /promotions/{promotionId} {
+      allow get: if isValidId(promotionId) && (
+        (existing().isActive == true && existing().isVisibleOnWeb == true)
+        || isStaffOrAbove()
+      );
+      allow list: if (
+        (existing().isActive == true && existing().isVisibleOnWeb == true)
+        || isStaffOrAbove()
+      );
+      allow create: if isValidId(promotionId)
+        && isValidPromotion(incoming())
+        && incoming().id == promotionId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(promotionId)
+        && isValidPromotion(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleTh', 'titleEn', 'description', 'promoType', 'productIds',
+          'regularPrice', 'promoPrice', 'startAt', 'endAt', 'isActive',
+          'isVisibleOnWeb', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(promotionId) && isAdminOrOwner();
+    }
+
+    // PRODUCT IMAGES
+    match /product_images/{imageId} {
+      allow get: if isValidId(imageId) && (existing().isPublic == true || isStaffOrAbove());
+      allow list: if existing().isPublic == true || isStaffOrAbove();
+      allow create: if isValidId(imageId)
+        && isValidProductImage(incoming())
+        && incoming().id == imageId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(imageId)
+        && isValidProductImage(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'url', 'categoryId', 'productId', 'isPublic', 'updatedAt', 'uploadedBy'
+        ]);
+      allow delete: if isValidId(imageId) && isAdminOrOwner();
+    }
+
+    // =======================================================================
+    // SMART MENU COST & BUDGET SYSTEM (STRICTLY ISOLATED FROM PUBLIC & STAFF)
+    // =======================================================================
+
+    // SUPPLIERS (Manager / Admin / Owner ONLY)
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(supplierId)
+        && isValidSupplier(incoming())
+        && incoming().id == supplierId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(supplierId)
+        && isValidSupplier(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'contactName', 'phone', 'notes', 'isActive', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(supplierId) && isAdminOrOwner();
+    }
+
+    // INGREDIENTS (Manager / Admin / Owner ONLY — blocked for Public & Staff)
+    match /ingredients/{ingredientId} {
+      allow get: if isValidId(ingredientId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(ingredientId)
+        && isValidIngredient(incoming())
+        && incoming().id == ingredientId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(ingredientId)
+        && isValidIngredient(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'purchasePrice', 'purchaseQty', 'purchaseUnit',
+          'netUsableQty', 'usageUnit', 'standardCostPerUnit', 'supplierId',
+          'supplierName', 'notes', 'isActive', 'lastPriceUpdatedAt', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(ingredientId) && isAdminOrOwner();
+    }
+
+    // INGREDIENT PRICE HISTORY (Immutable Audit Trail — Manager / Admin / Owner ONLY)
+    match /ingredient_price_history/{historyId} {
+      allow get: if isValidId(historyId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(historyId)
+        && isValidPriceHistory(incoming())
+        && incoming().id == historyId
+        && isManagerOrAbove();
+      allow update, delete: if false;
+    }
+
+    // RECIPES (Manager / Admin / Owner ONLY — blocked for Public & Staff)
+    match /recipes/{recipeId} {
+      allow get: if isValidId(recipeId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().id == recipeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(recipeId)
+        && isValidRecipe(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'productId', 'productName', 'categoryId', 'costingMethod',
+          'packagingCost', 'overheadCost', 'targetFoodCostPct', 'notes',
+          'isActive', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(recipeId) && isManagerOrAbove();
+    }
+
+    // RECIPE ITEMS (Relational Guard to Parent Recipe — Manager / Admin / Owner ONLY)
+    match /recipe_items/{itemId} {
+      allow get: if isValidId(itemId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(itemId)
+        && isValidRecipeItem(incoming())
+        && incoming().id == itemId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && (
+          exists(/databases/$(database)/documents/recipes/$(incoming().recipeId))
+          || existsAfter(/databases/$(database)/documents/recipes/$(incoming().recipeId))
+        );
+      allow update: if isValidId(itemId)
+        && isValidRecipeItem(incoming())
+        && incoming().id == existing().id
+        && incoming().recipeId == existing().recipeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ingredientId', 'ingredientName', 'quantity', 'unit',
+          'wastePercent', 'notes', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(itemId) && isManagerOrAbove();
+    }
+
+    // BUDGETS (Manager / Admin / Owner ONLY)
+    match /budgets/{budgetId} {
+      allow get: if isValidId(budgetId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(budgetId)
+        && isValidBudget(incoming())
+        && incoming().id == budgetId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(budgetId)
+        && isValidBudget(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'scope', 'categoryTag', 'periodStart', 'periodEnd',
+          'plannedAmount', 'alertThreshold1', 'alertThreshold2', 'alertThreshold3',
+          'notes', 'isActive', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(budgetId) && isManagerOrAbove();
+    }
+
+    // PURCHASES (Manager / Admin / Owner ONLY)
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(purchaseId)
+        && isValidPurchase(incoming())
+        && incoming().id == purchaseId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(purchaseId)
+        && isValidPurchase(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ingredientId', 'ingredientName', 'supplierId', 'supplierName',
+          'budgetScope', 'categoryTag', 'quantity', 'unit', 'totalAmount',
+          'purchaseDate', 'invoiceRef', 'notes', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(purchaseId) && isManagerOrAbove();
+    }
+
+    // SALES (Manager+ full access; Staff can create own sales records & view own entries)
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && (
+        isManagerOrAbove()
+        || (isStaffOrAbove() && existing().recordedBy == request.auth.uid)
+      );
+      allow list: if isManagerOrAbove()
+        || (isStaffOrAbove() && existing().recordedBy == request.auth.uid);
+      allow create: if isValidId(saleId)
+        && isValidSale(incoming())
+        && incoming().id == saleId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isStaffOrAbove();
+      allow update: if isValidId(saleId)
+        && isValidSale(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'productId', 'productName', 'categoryId', 'quantitySold',
+          'unitSellingPrice', 'totalRevenue', 'unitCostSnapshot', 'totalCostSnapshot',
+          'saleDate', 'channel', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(saleId) && isManagerOrAbove();
+    }
+
+    // EXPENSES (Operating Expenses — Manager / Admin / Owner ONLY)
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().id == expenseId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(expenseId)
+        && isValidExpense(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'budgetScope', 'amount', 'expenseDate',
+          'notes', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(expenseId) && isManagerOrAbove();
+    }
+
+    // SMART ALERTS (Manager / Admin / Owner ONLY)
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(alertId)
+        && isValidSmartAlert(incoming())
+        && incoming().id == alertId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove();
+      allow update: if isValidId(alertId)
+        && isValidSmartAlert(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isManagerOrAbove()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'severity', 'title', 'message', 'recommendation',
+          'isResolved', 'resolvedBy', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(alertId) && isAdminOrOwner();
+    }
+
+    // ACTIVITY LOGS (Immutable Audit Trail)
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && isManagerOrAbove();
+      allow list: if isManagerOrAbove();
+      allow create: if isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().id == logId
+        && isStaffOrAbove();
+      allow update, delete: if false;
+    }
+
+    // SYSTEM SETTINGS
+    match /system_settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'public' || isStaffOrAbove());
+      allow list: if isStaffOrAbove();
+      allow create, update: if isValidId(settingId)
+        && isValidSystemSettings(incoming())
+        && isOwner();
+      allow delete: if false;
+    }
+  }
+}

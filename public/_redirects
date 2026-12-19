@@ -1,0 +1,4 @@
+# Cloudflare Pages SPA fallback routing
+# Ensures client-side routes (/menu, /about, /budget, /contact, /customer/*, /admin/*)
+# never return 404 on browser refresh or direct links.
+/* /index.html 200

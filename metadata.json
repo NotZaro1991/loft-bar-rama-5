@@ -1,0 +1,6 @@
+{
+  "name": "LOFT BAR Rama 5",
+  "description": "LOFT BAR Rama 5, Nonthaburi — Camping Chill restaurant, live music lounge, and football viewing destination on Nakhon In Road. Open daily 18:00–00:00.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,40 @@
+# LOFT BAR RAMA 5 — Cloudflare Workers + Static Assets + Cloudflare D1 Configuration
+#
+# Option A (All-in-One Cloudflare Worker serving SPA + /api/*):
+#   1. npm run build
+#   2. npx wrangler d1 migrations apply loftbar_rama5_auth --remote
+#   3. npx wrangler deploy
+#
+# Option B (Cloudflare Pages + Pages Functions + D1):
+#   Build command: npm run build
+#   Build output directory: dist
+#   Bind D1 database as variable name `DB` in Cloudflare Pages Settings -> Functions -> Bindings
+
+name = "loftbar-rama5"
+main = "workers/auth-worker.ts"
+compatibility_date = "2025-02-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/standings", "/standings/*"]
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "loftbar_rama5_auth"
+database_id = "REPLACE_WITH_YOUR_CLOUDFLARE_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+APP_NAME = "LOFT BAR RAMA 5"
+ENVIRONMENT = "production"
+
+# Configure sensitive secrets with Wrangler CLI (never commit secrets here):
+#   npx wrangler secret put SUPER_ADMIN_SETUP_SECRET
+#   npx wrangler secret put ALLOWED_ORIGIN
+#   npx wrangler secret put FOOTBALL_DATA_API_KEY
