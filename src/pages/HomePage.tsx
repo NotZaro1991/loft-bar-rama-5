@@ -8,11 +8,11 @@ import {
   Facebook,
   Instagram,
   MapPin,
-  Music2,
   UtensilsCrossed,
   ZoomIn,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { HeroFloatingMotionGraphic } from '../components/atmosphere/HeroFloatingMotionGraphic';
 import { NeonDivider } from '../components/atmosphere/NeonDivider';
 import { NeonEqualizer } from '../components/atmosphere/NeonEqualizer';
 import { NeonSectionReveal } from '../components/atmosphere/NeonSectionReveal';
@@ -200,8 +200,8 @@ export function HomePage() {
 
         {/* Hero Foreground Content */}
         <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10 pt-20 pb-10 sm:pb-14 lg:pb-16">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-8">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 xl:col-span-8">
               {/* LIVE MUSIC TONIGHT + Animated Neon Equalizer */}
               <div className="flex flex-wrap items-center gap-3.5">
                 <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-[0.18em] uppercase text-[#00F5FF]">
@@ -265,25 +265,9 @@ export function HomePage() {
               </div>
             </div>
 
-            {/* Right Stage Equalizer Visualizer Accent (Desktop) */}
-            <div className="hidden lg:flex lg:col-span-4 flex-col items-end justify-end">
-              <div className="w-full max-w-xs rounded-2xl border border-white/[0.14] bg-[#0B0E1A]/82 backdrop-blur-xl p-5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.92),0_0_32px_-14px_rgba(157,0,255,0.45)]">
-                <div className="flex items-center justify-between text-sm font-semibold tracking-wider uppercase text-[#00F5FF]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Music2 className="h-4 w-4 text-[#FF1493]" />
-                    <span>{language === 'th' ? 'เวทีดนตรีสดคืนนี้' : 'Live Stage Sound'}</span>
-                  </span>
-                  <span className="font-mono-tabular text-[#FFB000]">18:00–00:00</span>
-                </div>
-                <div className="mt-4 flex items-end justify-center py-2">
-                  <NeonEqualizer bars={22} height="lg" />
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-[#D4DAE8]">
-                  {language === 'th'
-                    ? 'Camping Chill กลางแจ้ง · ดนตรีสดทุกค่ำคืน · จอยักษ์เชียร์ฟุตบอล ถนนนครอินทร์'
-                    : 'Open-air Camping Chill lawn · Nightly live bands · Big-screen football lounge'}
-                </p>
-              </div>
+            {/* Right 3D Floating Food & Drink Hero Motion Graphic (4:5 Seamless 8s Loop) */}
+            <div className="flex lg:col-span-5 xl:col-span-4 items-center justify-center lg:justify-end">
+              <HeroFloatingMotionGraphic />
             </div>
           </div>
 

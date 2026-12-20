@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -8,9 +8,7 @@ import {
   Facebook,
   Instagram,
   MapPin,
-  Mic2,
   Music2,
-  Trophy,
   Tv,
   UtensilsCrossed,
   ZoomIn,
@@ -24,117 +22,181 @@ import { SafeImage } from '../components/ui/SafeImage';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteConfig } from '../context/SiteConfigContext';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
+
+const AiFootballTacticalStudio = lazyWithRetry(() =>
+  import('../features/football-studio/AiFootballTacticalStudio').then((m) => ({
+    default: m.AiFootballTacticalStudio,
+  }))
+);
 
 type EventsTab = 'all' | 'music' | 'football';
 
+interface LiveMusicSet {
+  labelTh?: string;
+  labelEn?: string;
+  timeTh: string;
+  timeEn: string;
+  accent?: 'cyan' | 'gold';
+}
+
 interface WeeklyScheduleItem {
   dayIndex: number; // 0 = Sun, 1 = Mon ... 6 = Sat
-  dayTh: string;
-  dayEn: string;
+  dayLabelTh: string;
+  dayLabelEn: string;
   vibeTh: string;
   vibeEn: string;
-  set1Time: string;
-  set1ActTh: string;
-  set1ActEn: string;
-  set2Time: string;
-  set2ActTh: string;
-  set2ActEn: string;
+  genreTh: string;
+  genreEn: string;
+  sets: LiveMusicSet[];
   highlight?: boolean;
 }
+
+const DEFAULT_GENRE_TH = 'ฮิตติดชาร์ต / เพลงที่ขอ / ป๊อป / ร็อก / เพลงยุค 90 ฟังสบาย';
+const DEFAULT_GENRE_EN = 'Chart Hits / Song Requests / Pop / Rock / Easy 90s';
 
 const WEEKLY_LIVE_MUSIC_SCHEDULE: WeeklyScheduleItem[] = [
   {
     dayIndex: 1,
-    dayTh: 'จันทร์',
-    dayEn: 'Monday',
-    vibeTh: 'Chill After Work · อะคูสติกฟังสบาย',
-    vibeEn: 'Chill After Work · Acoustic Lounge',
-    set1Time: '19:30 – 21:00',
-    set1ActTh: 'Acoustic Duo (Thai Pop / Easy Listening)',
-    set1ActEn: 'Acoustic Duo (Thai Pop / Easy Listening)',
-    set2Time: '21:30 – 23:15',
-    set2ActTh: 'Loft Band · เพลงฮิตยุค 90s – ปัจจุบัน',
-    set2ActEn: 'Loft Band · 90s to Modern Hits',
+    dayLabelTh: 'วันจันทร์ (Monday)',
+    dayLabelEn: 'Monday',
+    vibeTh: 'Chill After Work',
+    vibeEn: 'Chill After Work',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '22:30 – 23:30 น.',
+        timeEn: '22:30 – 23:30',
+        accent: 'cyan',
+      },
+    ],
   },
   {
     dayIndex: 2,
-    dayTh: 'อังคาร',
-    dayEn: 'Tuesday',
+    dayLabelTh: 'วันอังคาร (Tuesday)',
+    dayLabelEn: 'Tuesday',
     vibeTh: 'Soft Rock & Indie Night',
     vibeEn: 'Soft Rock & Indie Night',
-    set1Time: '19:30 – 21:00',
-    set1ActTh: 'Acoustic Guitar & Vocal Session',
-    set1ActEn: 'Acoustic Guitar & Vocal Session',
-    set2Time: '21:30 – 23:15',
-    set2ActTh: 'Live Trio · อินดี้ & อัลเทอร์เนทีฟ',
-    set2ActEn: 'Live Trio · Indie & Alternative',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '22:30 – 23:30 น.',
+        timeEn: '22:30 – 23:30',
+        accent: 'cyan',
+      },
+    ],
   },
   {
     dayIndex: 3,
-    dayTh: 'พุธ',
-    dayEn: 'Wednesday',
-    vibeTh: 'Midweek Groove · ดนตรีสดเต็มอารมณ์',
-    vibeEn: 'Midweek Groove · Live Band Session',
-    set1Time: '19:30 – 21:00',
-    set1ActTh: 'Soul & R&B Acoustic Set',
-    set1ActEn: 'Soul & R&B Acoustic Set',
-    set2Time: '21:30 – 23:30',
-    set2ActTh: 'Full Band · ป๊อป ร็อก ฟังเพลินยาว ๆ',
-    set2ActEn: 'Full Band · Pop & Rock Classics',
+    dayLabelTh: 'วันพุธ (Wednesday)',
+    dayLabelEn: 'Wednesday',
+    vibeTh: 'Midweek Groove · ดนตรีเต็มอารมณ์',
+    vibeEn: 'Midweek Groove · Full-Emotion Live Band',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '22:30 – 23:30 น.',
+        timeEn: '22:30 – 23:30',
+        accent: 'cyan',
+      },
+    ],
   },
   {
     dayIndex: 4,
-    dayTh: 'พฤหัสบดี',
-    dayEn: 'Thursday',
-    vibeTh: 'Pre-Weekend Warmup · ชิลล์ยาวกับแก๊งเพื่อน',
-    vibeEn: 'Pre-Weekend Warmup · Social Night',
-    set1Time: '19:30 – 21:00',
-    set1ActTh: 'Acoustic Folk & Sing-Along',
-    set1ActEn: 'Acoustic Folk & Sing-Along',
-    set2Time: '21:30 – 23:30',
-    set2ActTh: 'Full Band · เพลงฮิตติดชาร์ต & ขอเพลงได้',
-    set2ActEn: 'Full Band · Chart Hits & Live Requests',
+    dayLabelTh: 'วันพฤหัสบดี (Thursday)',
+    dayLabelEn: 'Thursday',
+    vibeTh: 'Pre-Weekend Warmup · ชิลล์ก่อนวันหยุด',
+    vibeEn: 'Pre-Weekend Warmup · Pre-Holiday Chill',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '22:30 – 23:30 น.',
+        timeEn: '22:30 – 23:30',
+        accent: 'cyan',
+      },
+    ],
   },
   {
     dayIndex: 5,
-    dayTh: 'ศุกร์',
-    dayEn: 'Friday',
-    vibeTh: 'Friday Live Party · จัดเต็ม 2 วงสด',
-    vibeEn: 'Friday Live Party · Double Live Sets',
-    set1Time: '19:30 – 21:15',
-    set1ActTh: 'Acoustic & Pop Band · วอร์มอัพความสนุก',
-    set1ActEn: 'Acoustic & Pop Band · Evening Warmup',
-    set2Time: '21:30 – 23:45',
-    set2ActTh: 'Full Band Headliner · มันส์จัดเต็มถึงเที่ยงคืน',
-    set2ActEn: 'Full Band Headliner · High-Energy Live Show',
+    dayLabelTh: 'วันศุกร์ (Friday)',
+    dayLabelEn: 'Friday',
+    vibeTh: 'Friday Live Party · สนุกส่งท้ายสัปดาห์',
+    vibeEn: 'Friday Live Party · End-of-Week Fun',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '22:30 – 23:30 น.',
+        timeEn: '22:30 – 23:30',
+        accent: 'cyan',
+      },
+    ],
     highlight: true,
   },
   {
     dayIndex: 6,
-    dayTh: 'เสาร์',
-    dayEn: 'Saturday',
-    vibeTh: 'Saturday Night Live & Premier League Big Screen',
-    vibeEn: 'Saturday Night Live & Premier League Big Screen',
-    set1Time: '19:30 – 21:15',
-    set1ActTh: 'Live Acoustic & Match-Night Atmosphere',
-    set1ActEn: 'Live Acoustic & Match-Night Atmosphere',
-    set2Time: '21:30 – 23:45',
-    set2ActTh: 'Full Band Showcase + ถ่ายทอดสดฟุตบอลคู่บิ๊กแมตช์',
-    set2ActEn: 'Full Band Showcase + Live Big-Match Screening',
+    dayLabelTh: 'วันเสาร์ (Saturday)',
+    dayLabelEn: 'Saturday',
+    vibeTh: 'Saturday Night Live & Football Big Screen',
+    vibeEn: 'Saturday Night Live & Football Big Screen',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '20:30 – 22:00 น.',
+        timeEn: '20:30 – 22:00',
+        accent: 'cyan',
+      },
+      {
+        labelTh: 'วงที่สอง',
+        labelEn: '2nd Set',
+        timeTh: '22:30 – 00:00 น.',
+        timeEn: '22:30 – 00:00',
+        accent: 'gold',
+      },
+    ],
     highlight: true,
   },
   {
     dayIndex: 0,
-    dayTh: 'อาทิตย์',
-    dayEn: 'Sunday',
+    dayLabelTh: 'วันอาทิตย์ (Sunday)',
+    dayLabelEn: 'Sunday',
     vibeTh: 'Sunday Chill & Super Sunday Football',
     vibeEn: 'Sunday Chill & Super Sunday Football',
-    set1Time: '19:00 – 20:45',
-    set1ActTh: 'Easy Listening Acoustic Set',
-    set1ActEn: 'Easy Listening Acoustic Set',
-    set2Time: '21:00 – 23:15',
-    set2ActTh: 'Live Band + ชมสดฟุตบอล Super Sunday จอยักษ์',
-    set2ActEn: 'Live Band + Super Sunday Giant Screen',
+    genreTh: DEFAULT_GENRE_TH,
+    genreEn: DEFAULT_GENRE_EN,
+    sets: [
+      {
+        labelTh: 'วงแรก',
+        labelEn: '1st Set',
+        timeTh: '20:30 – 22:00 น.',
+        timeEn: '20:30 – 22:00',
+        accent: 'cyan',
+      },
+      {
+        labelTh: 'วงที่สอง',
+        labelEn: '2nd Set',
+        timeTh: '22:30 – 00:00 น.',
+        timeEn: '22:30 – 00:00',
+        accent: 'gold',
+      },
+    ],
     highlight: true,
   },
 ];
@@ -250,6 +312,24 @@ export function EventsPage() {
 
             {/* Professional Premier League Standings System (with Night Stadium Hero Banner) */}
             <PremierLeagueStandings />
+
+            {/* Modular AI Football Tactical Studio — Appended strictly below existing Standings */}
+            <div className="pt-4">
+              <Suspense
+                fallback={
+                  <div className="rounded-3xl border border-[#00E5FF]/20 bg-[#050914] p-8 space-y-4">
+                    <div className="h-8 w-72 rounded-lg bg-[#0D1A36] animate-pulse" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="h-24 rounded-2xl bg-[#0D1A36] animate-pulse" />
+                      ))}
+                    </div>
+                  </div>
+                }
+              >
+                <AiFootballTacticalStudio />
+              </Suspense>
+            </div>
           </div>
         )}
 
@@ -279,8 +359,8 @@ export function EventsPage() {
                             : 'LOFT BAR RAMA 5 Live Music Stage',
                         subtitle:
                           language === 'th'
-                            ? 'ดนตรีสด 2 รอบทุกค่ำคืน เริ่ม 19:30 น.'
-                            : '2 live band sets nightly from 19:30',
+                            ? 'จ.–ศ. 22:30 – 23:30 น. · ส.–อา. 2 วง (20:30 – 22:00 น. / 22:30 – 00:00 น.)'
+                            : 'Mon–Fri 22:30 – 23:30 · Sat–Sun 2 Live Sets (20:30 – 22:00 / 22:30 – 00:00)',
                       })
                     }
                     aria-label={language === 'th' ? 'แตะซูมภาพเวทีดนตรีสด' : 'Tap to zoom live stage photo'}
@@ -322,33 +402,6 @@ export function EventsPage() {
                         ? 'พบกับวงดนตรีสดสลับหมุนเวียนทุกค่ำคืน ทั้งแนวอะคูสติกฟังสบายและฟูลแบนด์สนุก ๆ ใกล้ชิดทุกโต๊ะในบรรยากาศลานแคมป์ปิ้งชิลล์'
                         : 'Rotating acoustic duos and full live bands perform nightly in an intimate open-air setting designed for both music lovers and relaxed table conversation.'}
                     </p>
-
-                    <div className="mt-5 space-y-3 border-t border-white/[0.08] pt-5 text-sm sm:text-base text-[#E2E8F0]">
-                      <div className="flex items-center gap-3">
-                        <Clock className="h-4 w-4 text-[#FFB000] shrink-0" />
-                        <span>
-                          {language === 'th'
-                            ? 'ดนตรีสดเริ่ม 19:30 น. · ร้านเปิด 18:00–00:00 น.'
-                            : 'Live sets from 19:30 · Venue open 18:00–00:00'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Mic2 className="h-4 w-4 text-[#00F5FF] shrink-0" />
-                        <span>
-                          {language === 'th'
-                            ? '2 รอบการแสดงต่อคืน (Acoustic Set & Full Band)'
-                            : '2 Live Sets Nightly (Acoustic & Full Band)'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Trophy className="h-4 w-4 text-[#60A5FA] shrink-0" />
-                        <span>
-                          {language === 'th'
-                            ? 'วันเสาร์-อาทิตย์ และคืนแมตช์ใหญ่ เปิดจอยักษ์ชมบอลฟรี'
-                            : 'Free giant-screen football on major match nights'}
-                        </span>
-                      </div>
-                    </div>
                   </div>
                 </div>
 
@@ -365,77 +418,121 @@ export function EventsPage() {
               </div>
 
               {/* Right 7-Day Live Schedule List */}
-              <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-white/[0.1] bg-[#0B0E1A]/85 p-5 sm:p-7">
+              <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-white/[0.1] bg-[#0B0E1A]/90 p-5 sm:p-7 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]">
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
-                    <div className="flex items-center gap-2 text-base font-semibold text-[#F8F6F0]">
-                      <Calendar className="h-5 w-5 text-[#FFB000]" />
+                  <div className="pb-4 border-b border-white/[0.09]">
+                    <div className="flex items-center gap-2.5 text-lg sm:text-xl font-display font-bold text-[#F8F6F0]">
+                      <Calendar className="h-5 w-5 text-[#FFB000] shrink-0" />
                       <span>
                         {language === 'th'
-                          ? 'รอบการแสดงดนตรีสด (จันทร์ – อาทิตย์)'
-                          : 'Nightly Performance Lineup (Mon – Sun)'}
+                          ? '🎸 รอบการแสดงดนตรีสด (จันทร์ – อาทิตย์)'
+                          : '🎸 Live Music Schedule (Mon – Sun)'}
                       </span>
                     </div>
-                    <span className="font-mono-tabular text-xs text-[#94A3B8]">
-                      {language === 'th' ? 'เวลาอาจปรับตามคืนถ่ายทอดสดฟุตบอล' : 'Times may flex on major matchdays'}
-                    </span>
+                    <p className="mt-1.5 text-sm text-[#94A3B8]">
+                      {language === 'th'
+                        ? 'เวลาแสดงอาจปรับเปลี่ยนตามโปรแกรมถ่ายทอดสดฟุตบอล'
+                        : 'Performance times may adjust according to live football broadcasts'}
+                    </p>
                   </div>
 
-                  <div className="mt-4 divide-y divide-white/[0.07]">
+                  <div className="mt-4 space-y-2.5">
                     {WEEKLY_LIVE_MUSIC_SCHEDULE.map((item) => {
                       const isToday = item.dayIndex === todayDayIndex;
+                      const isDoubleSet = item.sets.length > 1;
                       return (
                         <div
                           key={item.dayIndex}
-                          className={`py-4 px-3.5 rounded-xl transition-colors ${
-                            isToday ? 'bg-[#FF1493]/[0.11]' : 'hover:bg-white/[0.03]'
+                          className={`rounded-xl border px-4 py-3.5 transition-all ${
+                            isToday
+                              ? 'border-[#FF1493]/55 bg-gradient-to-r from-[#FF1493]/[0.14] via-[#FF1493]/[0.06] to-transparent shadow-[0_0_24px_-10px_rgba(255,20,147,0.45)]'
+                              : isDoubleSet
+                                ? 'border-[#FFB000]/28 bg-gradient-to-r from-[#FFB000]/[0.07] via-white/[0.02] to-transparent hover:border-[#FFB000]/45'
+                                : 'border-white/[0.07] bg-white/[0.02] hover:border-white/[0.16] hover:bg-white/[0.04]'
                           }`}
                         >
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-3">
-                              <span
-                                className={`font-display text-lg font-bold min-w-[78px] ${
-                                  isToday
-                                    ? 'text-[#FF85D5]'
-                                    : item.highlight
-                                      ? 'text-[#FFB000]'
-                                      : 'text-[#F8F6F0]'
-                                }`}
-                              >
-                                {language === 'th' ? item.dayTh : item.dayEn}
-                              </span>
-                              <span className="text-sm text-[#CBD5E1]">
-                                {language === 'th' ? item.vibeTh : item.vibeEn}
-                              </span>
-                            </div>
-                            {isToday && (
-                              <span className="text-xs font-bold uppercase tracking-wider text-[#00F5FF] shrink-0">
-                                {language === 'th' ? 'คืนนี้' : 'Tonight'}
-                              </span>
-                            )}
-                          </div>
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            {/* Left: Day, Theme, Genres */}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`font-display text-base sm:text-lg font-bold tracking-tight ${
+                                    isToday
+                                      ? 'text-[#FF85D5]'
+                                      : item.highlight
+                                        ? 'text-[#FFB000]'
+                                        : 'text-[#F8F6F0]'
+                                  }`}
+                                >
+                                  {language === 'th' ? item.dayLabelTh : item.dayLabelEn}
+                                </span>
+                                {isToday && (
+                                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#00F5FF]/40 bg-[#00F5FF]/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#00F5FF]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[#00F5FF] animate-pulse" />
+                                    {language === 'th' ? 'คืนนี้' : 'Tonight'}
+                                  </span>
+                                )}
+                              </div>
 
-                          <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                            <div className="flex items-baseline gap-2.5 text-[#D4DAE8]">
-                              <span className="font-mono-tabular text-xs font-semibold text-[#00F5FF] shrink-0">
-                                {item.set1Time}
-                              </span>
-                              <span className="truncate">
-                                {language === 'th' ? item.set1ActTh : item.set1ActEn}
-                              </span>
+                              <p className="text-sm sm:text-[15px] font-semibold text-[#F1F5F9]">
+                                {language === 'th' ? item.vibeTh : item.vibeEn}
+                              </p>
+
+                              <p className="flex items-start gap-1.5 text-xs sm:text-[13px] leading-relaxed text-[#9FB0C8]">
+                                <Music2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF6EC7]/80" />
+                                <span>{language === 'th' ? item.genreTh : item.genreEn}</span>
+                              </p>
                             </div>
-                            <div className="flex items-baseline gap-2.5 text-[#D4DAE8]">
-                              <span className="font-mono-tabular text-xs font-semibold text-[#FFB000] shrink-0">
-                                {item.set2Time}
-                              </span>
-                              <span className="truncate">
-                                {language === 'th' ? item.set2ActTh : item.set2ActEn}
-                              </span>
+
+                            {/* Right: Set Times */}
+                            <div className="flex flex-col gap-1.5 sm:items-end shrink-0 sm:min-w-[200px]">
+                              {item.sets.map((set, idx) => {
+                                const label = language === 'th' ? set.labelTh : set.labelEn;
+                                const time = language === 'th' ? set.timeTh : set.timeEn;
+                                const isGold = set.accent === 'gold';
+                                return (
+                                  <div
+                                    key={idx}
+                                    className={`inline-flex items-center justify-between sm:justify-end gap-2 rounded-lg border px-3 py-1.5 text-xs sm:text-[13px] font-medium ${
+                                      isGold
+                                        ? 'border-[#FFB000]/35 bg-[#FFB000]/[0.1] text-[#FFE08A]'
+                                        : 'border-[#00F5FF]/30 bg-[#00F5FF]/[0.08] text-[#B8FAFF]'
+                                    }`}
+                                  >
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Clock
+                                        className={`h-3.5 w-3.5 shrink-0 ${
+                                          isGold ? 'text-[#FFB000]' : 'text-[#00F5FF]'
+                                        }`}
+                                      />
+                                      {label && (
+                                        <span className="font-semibold text-[#F8F6F0]/90">
+                                          {label}
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span
+                                      className={`font-mono-tabular font-bold ${
+                                        isGold ? 'text-[#FFB000]' : 'text-[#00F5FF]'
+                                      }`}
+                                    >
+                                      {time}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
                       );
                     })}
+                  </div>
+
+                  {/* Schedule Note Callout */}
+                  <div className="mt-4 rounded-xl border border-[#FFB000]/30 bg-[#FFB000]/[0.07] px-4 py-3 text-xs sm:text-sm leading-relaxed text-[#FDE68A]">
+                    {language === 'th'
+                      ? '📌 หมายเหตุ: ตารางเวลาอาจเปลี่ยนแปลงตามโปรแกรมถ่ายทอดสดฟุตบอลและกิจกรรมพิเศษของทางร้าน'
+                      : '📌 Note: Showtimes may change depending on live football broadcasts and special venue events.'}
                   </div>
                 </div>
 

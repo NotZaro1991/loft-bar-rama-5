@@ -1000,8 +1000,283 @@ html[data-neon-paused="true"] .neon-sparkle-icon,
 html[data-neon-paused="true"] .neon-promo-card::before,
 html[data-neon-paused="true"] .neon-booking-btn,
 html[data-neon-paused="true"] .loft-neon-pink-sign-hero,
-html[data-neon-paused="true"] .loft-eq-bar {
+html[data-neon-paused="true"] .loft-eq-bar,
+html[data-neon-paused="true"] .hero-3d-float-a,
+html[data-neon-paused="true"] .hero-3d-float-b,
+html[data-neon-paused="true"] .hero-3d-float-c,
+html[data-neon-paused="true"] .hero-3d-float-d,
+html[data-neon-paused="true"] .hero-3d-aura,
+html[data-neon-paused="true"] .hero-3d-rim-img,
+html[data-neon-paused="true"] .hero-3d-conic-backdrop,
+html[data-neon-paused="true"] .hero-3d-note,
+html[data-neon-paused="true"] .hero-3d-particle,
+html[data-neon-paused="true"] .hero-3d-bubble,
+html[data-neon-paused="true"] .hero-3d-steam {
   animation-play-state: paused !important;
+}
+
+/* ==========================================================================
+   HERO 3D FLOATING MOTION GRAPHIC — 8-SECOND PERFECT SEAMLESS LOOP
+   True transparent PNG cutouts + contour-hugging color-shifting neon auras
+   ========================================================================== */
+
+.hero-3d-stage {
+  background-color: #08090f;
+  perspective: 1100px;
+}
+
+@keyframes hero-3d-conic-spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(180deg) scale(1.06);
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg) scale(1);
+    opacity: 0.42;
+  }
+}
+
+/* Smooth 8s Neon Color-Shifting Aura Behind Each Floating Object (Magenta ↔ Cyan ↔ Purple) */
+@keyframes hero-3d-aura-shift {
+  0%,
+  100% {
+    filter: blur(24px) hue-rotate(0deg);
+    transform: scale(0.96);
+    opacity: 0.78;
+  }
+  33% {
+    filter: blur(26px) hue-rotate(-142deg);
+    transform: scale(1.08);
+    opacity: 0.9;
+  }
+  66% {
+    filter: blur(25px) hue-rotate(-55deg);
+    transform: scale(1.03);
+    opacity: 0.85;
+  }
+}
+
+.hero-3d-aura-glow {
+  background: radial-gradient(
+    circle,
+    rgba(255, 20, 147, 0.62) 0%,
+    rgba(157, 0, 255, 0.34) 45%,
+    transparent 74%
+  );
+}
+
+/* Contour-Hugging Neon Rim Light Around Exact Object Silhouette */
+@keyframes hero-3d-rim-cycle {
+  0%,
+  100% {
+    filter: saturate(1.08) contrast(1.04)
+      drop-shadow(-4px 0px 14px rgba(255, 20, 147, 0.72))
+      drop-shadow(4px 0px 14px rgba(0, 245, 255, 0.48))
+      drop-shadow(0px 0px 24px rgba(157, 0, 255, 0.34));
+  }
+  33% {
+    filter: saturate(1.08) contrast(1.04)
+      drop-shadow(-4px 0px 14px rgba(0, 245, 255, 0.74))
+      drop-shadow(4px 0px 14px rgba(157, 0, 255, 0.54))
+      drop-shadow(0px 0px 24px rgba(255, 20, 147, 0.34));
+  }
+  66% {
+    filter: saturate(1.08) contrast(1.04)
+      drop-shadow(-4px 0px 14px rgba(157, 0, 255, 0.74))
+      drop-shadow(4px 0px 14px rgba(255, 20, 147, 0.54))
+      drop-shadow(0px 0px 24px rgba(0, 245, 255, 0.36));
+  }
+}
+
+@keyframes hero-3d-float-beer {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotateY(-5deg) rotateZ(-1.8deg);
+  }
+  25% {
+    transform: translate3d(2px, -9px, 14px) rotateY(2deg) rotateZ(0.6deg);
+  }
+  50% {
+    transform: translate3d(0, -4px, 6px) rotateY(7deg) rotateZ(2.2deg);
+  }
+  75% {
+    transform: translate3d(-2px, 6px, -6px) rotateY(-1deg) rotateZ(-0.5deg);
+  }
+}
+
+@keyframes hero-3d-float-cocktail {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotateY(6deg) rotateZ(2.4deg);
+  }
+  25% {
+    transform: translate3d(-2px, 8px, -8px) rotateY(0deg) rotateZ(0.2deg);
+  }
+  50% {
+    transform: translate3d(1px, -8px, 14px) rotateY(-6deg) rotateZ(-2.6deg);
+  }
+  75% {
+    transform: translate3d(2px, -3px, 5px) rotateY(2deg) rotateZ(0.8deg);
+  }
+}
+
+@keyframes hero-3d-float-tomyum {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotateX(2deg) rotateY(-4deg) rotateZ(-1.4deg);
+  }
+  25% {
+    transform: translate3d(2px, 7px, -4px) rotateX(-1deg) rotateY(2deg) rotateZ(0.8deg);
+  }
+  50% {
+    transform: translate3d(-1px, -7px, 12px) rotateX(3deg) rotateY(5deg) rotateZ(1.8deg);
+  }
+  75% {
+    transform: translate3d(-2px, -2px, 4px) rotateX(0deg) rotateY(-1deg) rotateZ(-0.4deg);
+  }
+}
+
+@keyframes hero-3d-float-fries {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotateY(5deg) rotateZ(2.6deg);
+  }
+  25% {
+    transform: translate3d(-2px, -9px, 12px) rotateY(-2deg) rotateZ(-0.4deg);
+  }
+  50% {
+    transform: translate3d(1px, -2px, 4px) rotateY(-7deg) rotateZ(-2.8deg);
+  }
+  75% {
+    transform: translate3d(2px, 7px, -6px) rotateY(1deg) rotateZ(1deg);
+  }
+}
+
+@keyframes hero-3d-note-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(-6deg) scale(0.96);
+    opacity: 0.52;
+  }
+  25% {
+    transform: translate3d(5px, -10px, 0) rotate(4deg) scale(1.06);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(-2px, -16px, 0) rotate(8deg) scale(1);
+    opacity: 0.72;
+  }
+  75% {
+    transform: translate3d(-6px, -6px, 0) rotate(-2deg) scale(0.98);
+    opacity: 0.84;
+  }
+}
+
+@keyframes hero-3d-particle-orbit {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) scale(0.9);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(6px, -12px, 0) scale(1.22);
+    opacity: 0.88;
+  }
+}
+
+@keyframes hero-3d-bubble-rise {
+  0% {
+    transform: translate3d(0, 0px, 0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.84;
+  }
+  82% {
+    opacity: 0.68;
+  }
+  100% {
+    transform: translate3d(2px, -54px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-3d-steam-rise {
+  0% {
+    transform: translate3d(0px, 10px, 0) scaleX(0.9) scaleY(0.84);
+    opacity: 0;
+  }
+  22% {
+    transform: translate3d(-4px, -6px, 0) scaleX(1.02) scaleY(1);
+    opacity: 0.42;
+  }
+  65% {
+    transform: translate3d(5px, -26px, 0) scaleX(1.18) scaleY(1.16);
+    opacity: 0.26;
+  }
+  100% {
+    transform: translate3d(-2px, -44px, 0) scaleX(1.3) scaleY(1.24);
+    opacity: 0;
+  }
+}
+
+.hero-3d-conic-backdrop {
+  animation: hero-3d-conic-spin 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.hero-3d-aura {
+  animation: hero-3d-aura-shift 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hero-3d-rim-img {
+  animation: hero-3d-rim-cycle 8s ease-in-out infinite;
+  will-change: filter;
+}
+
+.hero-3d-float-a {
+  animation: hero-3d-float-beer 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-3d-float-b {
+  animation: hero-3d-float-cocktail 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-3d-float-c {
+  animation: hero-3d-float-tomyum 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-3d-float-d {
+  animation: hero-3d-float-fries 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-3d-note {
+  animation: hero-3d-note-drift 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hero-3d-particle {
+  animation: hero-3d-particle-orbit 8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hero-3d-bubble {
+  animation: hero-3d-bubble-rise 4s linear infinite;
+  will-change: transform, opacity;
+}
+
+.hero-3d-steam {
+  animation: hero-3d-steam-rise 8s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 /* Accessibility: Strict Reduced Motion Compliance */
@@ -1027,7 +1302,18 @@ html[data-neon-paused="true"] .loft-eq-bar {
   .neon-sparkle-icon,
   .neon-promo-card::before,
   .neon-menu-card:hover::before,
-  .neon-booking-btn {
+  .neon-booking-btn,
+  .hero-3d-float-a,
+  .hero-3d-float-b,
+  .hero-3d-float-c,
+  .hero-3d-float-d,
+  .hero-3d-aura,
+  .hero-3d-rim-img,
+  .hero-3d-conic-backdrop,
+  .hero-3d-note,
+  .hero-3d-particle,
+  .hero-3d-bubble,
+  .hero-3d-steam {
     animation: none !important;
   }
 

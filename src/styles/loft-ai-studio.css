@@ -1,0 +1,167 @@
+/* ============================================================================
+   AI FOOTBALL TACTICAL STUDIO — LOFT BAR RAMA 5
+   Strictly namespaced CSS (.loft-ai-studio*) — Zero global overrides.
+   Palette: Deep Navy #050914 | Midnight #080B14 | Electric Blue #00BFFF
+            Neon Cyan #00E5FF | Gold Accent #F5B942 | Club Accent var(--club-primary)
+   ============================================================================ */
+
+.loft-ai-studio {
+  --studio-navy: #050914;
+  --studio-midnight: #080b14;
+  --studio-electric: #00bfff;
+  --studio-cyan: #00e5ff;
+  --studio-gold: #f5b942;
+  --club-primary: #00bfff;
+  --club-secondary: #ffffff;
+  position: relative;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(0, 191, 255, 0.14), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(245, 185, 66, 0.08), transparent 34%),
+    linear-gradient(180deg, #050914 0%, #080b14 55%, #050914 100%);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  box-shadow:
+    0 30px 80px -28px rgba(0, 0, 0, 0.96),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  isolation: isolate;
+}
+
+.loft-ai-studio-glass {
+  background: rgba(8, 13, 28, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.loft-ai-studio-club-card {
+  position: relative;
+  background: rgba(9, 15, 32, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease;
+}
+
+.loft-ai-studio-club-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(0, 229, 255, 0.45);
+  background: rgba(13, 22, 46, 0.92);
+  box-shadow: 0 14px 32px -18px rgba(0, 191, 255, 0.42);
+}
+
+.loft-ai-studio-club-card[data-selected="true"] {
+  border-color: var(--club-primary, #00e5ff);
+  background: linear-gradient(145deg, rgba(13, 24, 52, 0.96), rgba(8, 13, 28, 0.94));
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.32),
+    0 18px 38px -18px rgba(0, 191, 255, 0.45);
+}
+
+/* Subtle Broadcast Light Sweep */
+@keyframes loftStudioSweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+  }
+}
+
+.loft-ai-studio-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.loft-ai-studio-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.12), transparent);
+  pointer-events: none;
+  transform: translate3d(-120%, 0, 0) skewX(-20deg);
+}
+
+.loft-ai-studio-sweep:hover::after {
+  animation: loftStudioSweep 850ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tactical Board Pitch & Animated Flow Lines */
+.loft-tactical-board {
+  background: linear-gradient(180deg, #061124 0%, #050b18 100%);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+}
+
+@keyframes loftTacticalDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.loft-tactical-flow-line {
+  stroke-dasharray: 7 7;
+  animation: loftTacticalDash 1.4s linear infinite;
+}
+
+.loft-tactical-token {
+  touch-action: none;
+  user-select: none;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loft-tactical-token[data-dragging="true"] {
+  transition: none;
+  z-index: 30;
+}
+
+/* 3D Team Kit Stage */
+.loft-team-kit-stage {
+  perspective: 1100px;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(0, 191, 255, 0.16), transparent 58%),
+    radial-gradient(circle at 50% 92%, rgba(245, 185, 66, 0.14), transparent 46%),
+    linear-gradient(180deg, #071024 0%, #050914 100%);
+}
+
+.loft-team-kit-3d {
+  transform-style: preserve-3d;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loft-team-kit-stage:hover .loft-team-kit-3d {
+  transform: rotateY(-5deg) rotateX(2deg) translate3d(0, -4px, 0);
+}
+
+/* Team Profile Accent Surface */
+.loft-team-profile {
+  background: linear-gradient(160deg, rgba(10, 17, 36, 0.92), rgba(5, 9, 20, 0.94));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* AI Analysis Panel */
+.loft-ai-analysis {
+  background:
+    radial-gradient(circle at 90% 0%, rgba(0, 229, 255, 0.09), transparent 40%),
+    linear-gradient(180deg, rgba(9, 15, 31, 0.95), rgba(5, 9, 20, 0.96));
+  border: 1px solid rgba(0, 191, 255, 0.24);
+}
+
+/* Reduced Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  .loft-tactical-flow-line,
+  .loft-ai-studio-sweep:hover::after {
+    animation: none !important;
+  }
+
+  .loft-ai-studio-club-card,
+  .loft-team-kit-3d,
+  .loft-tactical-token {
+    transition: none !important;
+  }
+
+  .loft-team-kit-stage:hover .loft-team-kit-3d,
+  .loft-ai-studio-club-card:hover {
+    transform: none !important;
+  }
+}

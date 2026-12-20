@@ -15,6 +15,7 @@ import {
 } from './shared/football-core/standingsHandler';
 import type { FootballApiEnvConfig } from './shared/football-core/types';
 import { LocalSqliteD1Adapter } from './server/localD1Adapter';
+import { createFootballAiStudioRouter } from './server/footballAiStudio';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -106,6 +107,10 @@ async function startServer() {
       res.status(500).json({ ok: false, code: 'UPSTREAM_ERROR', error: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
     }
   });
+
+  // Modular AI Football Tactical Studio API (/api/football-studio/*)
+  // Completely isolated from existing /standings and /api/auth routes
+  app.use('/api/football-studio', createFootballAiStudioRouter(footballEnv));
 
   // Capture raw JSON body for Web Fetch Request bridge on /api/*
   app.use('/api', express.raw({ type: '*/*', limit: '256kb' }), async (req, res) => {
