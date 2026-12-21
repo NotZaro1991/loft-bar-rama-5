@@ -1,12 +1,16 @@
-// Server-Side Football Data Adapter & Google Gemini AI Service
-// Strictly server-side: GEMINI_API_KEY is never exposed to the browser.
+// Shared Runtime-Agnostic AI Football Tactical Studio API Handler
+// Runs identically on:
+//   - Cloudflare Workers (workers/auth-worker.ts)
+//   - Cloudflare Pages Functions (functions/api/[[path]].ts)
+//   - Node.js / Express Server (server.ts)
+// Security: GEMINI_API_KEY & FOOTBALL_DATA_API_KEY are strictly read from server/Worker secrets.
 // Uses @google/genai Interactions API (ai.interactions.create) with rate limiting, caching, and deduplication.
 
-import express from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { handleFootballStandingsRequest } from '../shared/football-core/standingsHandler';
-import type { FootballApiEnvConfig, PremierLeagueStandingsPayload } from '../shared/football-core/types';
-import { buildFallbackKits, findClubMetadata } from '../shared/football-studio/clubMetadata';
+import { getClientIp, parseAllowedOrigins } from '../auth-core/httpUtils';
+import { handleFootballStandingsRequest } from '../football-core/standingsHandler';
+import type { FootballApiEnvConfig, PremierLeagueStandingsPayload } from '../football-core/types';
+import { buildFallbackKits, findClubMetadata } from './clubMetadata';
 import type {
   AiAskResult,
   AiCompareResult,
@@ -18,12 +22,18 @@ import type {
   StudioPlayer,
   StudioRosterPayload,
   StudioTeamRecord,
-} from '../shared/football-studio/types';
+} from './types';
 
+export interface FootballStudioEnvConfig extends FootballApiEnvConfig {
+  GEMINI_API_KEY?: string;
+}
+
+const STUDIO_PREFIX = '/api/football-studio';
 const GEMINI_MODEL = 'gemini-helium';
 const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1';
 const ESPN_STANDINGS_URL = 'https://site.web.api.espn.com/apis/v2/sports/soccer/eng.1/standings';
 const UPSTREAM_TIMEOUT_MS = 12_000;
+const MAX_POST_BODY_BYTES = 65_536; // 64 KB payload cap
 
 const OVERVIEW_TTL_MS = 5 * 60_000;
 const ROSTER_TTL_MS = 30 * 60_000;
@@ -51,8 +61,22 @@ const aiRateBuckets = new Map<string, number[]>();
 let cachedGeminiClient: GoogleGenAI | null = null;
 let cachedGeminiKey = '';
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+export function isFootballStudioPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === STUDIO_PREFIX || normalized.startsWith(`${STUDIO_PREFIX}/`);
+}
+
+function resolveGeminiApiKey(env: FootballStudioEnvConfig): string {
+  const fromEnv = (env.GEMINI_API_KEY || '').trim();
+  if (fromEnv) return fromEnv;
+  if (typeof process !== 'undefined' && process.env && typeof process.env.GEMINI_API_KEY === 'string') {
+    return process.env.GEMINI_API_KEY.trim();
+  }
+  return '';
+}
+
+function getGeminiClient(env: FootballStudioEnvConfig): GoogleGenAI | null {
+  const apiKey = resolveGeminiApiKey(env);
   if (!apiKey) return null;
   if (!cachedGeminiClient || cachedGeminiKey !== apiKey) {
     cachedGeminiKey = apiKey;
@@ -64,12 +88,92 @@ function getGeminiClient(): GoogleGenAI | null {
   return cachedGeminiClient;
 }
 
-function getClientIp(req: express.Request): string {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) {
-    return fwd.split(',')[0].trim();
+function buildHeaders(
+  request: Request,
+  env: FootballStudioEnvConfig,
+  cacheControl: string,
+  extra?: Record<string, string>
+): Headers {
+  const headers = new Headers();
+  headers.set('Content-Type', 'application/json; charset=utf-8');
+  headers.set('Cache-Control', cacheControl);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  const requestOrigin = request.headers.get('origin');
+  try {
+    const url = new URL(request.url);
+    if (requestOrigin) {
+      const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGIN);
+      if (requestOrigin === url.origin || allowedOrigins.includes(requestOrigin)) {
+        headers.set('Access-Control-Allow-Origin', requestOrigin);
+        headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Content-Type, Accept');
+        headers.set('Vary', 'Origin');
+      }
+    }
+  } catch {
+    // Ignore malformed URLs safely
   }
-  return req.ip || 'unknown';
+
+  if (extra) {
+    for (const [k, v] of Object.entries(extra)) {
+      headers.set(k, v);
+    }
+  }
+
+  return headers;
+}
+
+function jsonResponse(
+  request: Request,
+  env: FootballStudioEnvConfig,
+  status: number,
+  body: unknown,
+  cacheControl = 'no-store',
+  extraHeaders?: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: buildHeaders(request, env, cacheControl, extraHeaders),
+  });
+}
+
+async function readJsonBody(
+  request: Request
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string }> {
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredBytes = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_POST_BODY_BYTES) {
+      return { ok: false, status: 413, error: 'ขนาดข้อมูลคำขอใหญ่เกินกำหนด' };
+    }
+  }
+
+  let rawText = '';
+  try {
+    rawText = await request.text();
+  } catch {
+    return { ok: false, status: 400, error: 'ไม่สามารถอ่านข้อมูลคำขอได้' };
+  }
+
+  if (new TextEncoder().encode(rawText).byteLength > MAX_POST_BODY_BYTES) {
+    return { ok: false, status: 413, error: 'ขนาดข้อมูลคำขอใหญ่เกินกำหนด' };
+  }
+
+  if (!rawText.trim()) {
+    return { ok: true, data: {} };
+  }
+
+  try {
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' };
+    }
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, status: 400, error: 'รูปแบบข้อมูล JSON ไม่ถูกต้อง' };
+  }
 }
 
 function checkAiRateLimit(ip: string): { allowed: boolean; retryAfterSec: number } {
@@ -165,15 +269,15 @@ function extractStatValue(
   return null;
 }
 
-// Fetch upcoming + live fixtures from ESPN across current matchday and next 10 days
+// Fetch upcoming + live fixtures from ESPN across current matchday and next 9 days
+// Compact parallel fan-out (10 subrequests) stays comfortably inside Cloudflare Workers budgets
 async function fetchUpcomingFixtures(): Promise<{ fixtures: StudioFixture[]; teamForms: Map<string, string> }> {
   const teamForms = new Map<string, string>();
   const fixtureMap = new Map<string, StudioFixture>();
 
   const now = new Date();
   const dateQueries: string[] = ['']; // default current scoreboard
-  // Check upcoming 10 days so weekend & midweek fixtures are always available
-  for (let offset = 1; offset <= 10; offset += 1) {
+  for (let offset = 1; offset <= 9; offset += 1) {
     const dt = new Date(now.getTime() + offset * 86_400_000);
     dateQueries.push(formatDateCompact(dt));
   }
@@ -258,14 +362,13 @@ async function fetchUpcomingFixtures(): Promise<{ fixtures: StudioFixture[]; tea
   return { fixtures, teamForms };
 }
 
-// Primary Data Adapter: reads existing /standings API first if configured, then syncs/falls back with live ESPN 2026-27 Premier League API
-async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<StudioOverviewPayload> {
-  // 1. Check existing /standings API cleanly without modifying its behavior
+// Primary Data Adapter: reads existing /standings API first if configured, then syncs/falls back with live ESPN Premier League API
+async function buildOverviewPayload(env: FootballStudioEnvConfig): Promise<StudioOverviewPayload> {
   let existingStandings: PremierLeagueStandingsPayload | null = null;
-  if ((footballEnv.FOOTBALL_DATA_API_KEY || '').trim()) {
+  if ((env.FOOTBALL_DATA_API_KEY || '').trim()) {
     try {
-      const internalReq = new Request('http://localhost/standings', { method: 'GET' });
-      const internalRes = await handleFootballStandingsRequest(internalReq, footballEnv);
+      const internalReq = new Request('https://internal.local/standings', { method: 'GET' });
+      const internalRes = await handleFootballStandingsRequest(internalReq, env);
       if (internalRes.ok) {
         const parsed = (await internalRes.json()) as PremierLeagueStandingsPayload;
         if (parsed && parsed.ok === true && Array.isArray(parsed.table) && parsed.table.length > 0) {
@@ -277,14 +380,12 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
     }
   }
 
-  // 2. Fetch live ESPN standings + teams + fixtures in parallel for full 20-club data, colors, IDs, forms & fixtures
   const [espnStandingsRes, espnTeamsRes, fixturesBundle] = await Promise.all([
     fetchJsonWithTimeout<Record<string, unknown>>(ESPN_STANDINGS_URL).catch(() => null),
     fetchJsonWithTimeout<Record<string, unknown>>(`${ESPN_BASE}/teams?limit=25`).catch(() => null),
     fetchUpcomingFixtures().catch(() => ({ fixtures: [] as StudioFixture[], teamForms: new Map<string, string>() })),
   ]);
 
-  // Index ESPN team metadata (colors, logos, IDs)
   const espnTeamByName = new Map<string, Record<string, unknown>>();
   const espnTeamById = new Map<string, Record<string, unknown>>();
   const sportsArr = Array.isArray(espnTeamsRes?.sports) ? (espnTeamsRes.sports as Array<Record<string, unknown>>) : [];
@@ -358,20 +459,15 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
         countryEn: 'England',
         stadiumName: meta?.stadiumName || 'Premier League Stadium',
         stadiumCapacity: meta?.stadiumCapacity ?? null,
-        stadiumSummaryTh:
-          meta?.stadiumSummaryTh || 'สนามเหย้าประจำสโมสรในศึกพรีเมียร์ลีก อังกฤษ',
-        stadiumSummaryEn:
-          meta?.stadiumSummaryEn || 'Official Premier League home venue.',
+        stadiumSummaryTh: meta?.stadiumSummaryTh || 'สนามเหย้าประจำสโมสรในศึกพรีเมียร์ลีก อังกฤษ',
+        stadiumSummaryEn: meta?.stadiumSummaryEn || 'Official Premier League home venue.',
         stadiumPitchSize: meta?.stadiumPitchSize || '105m × 68m',
         stadiumOpened: meta?.stadiumOpened ?? null,
         managerName: null,
         defaultFormation: meta?.defaultFormation || '4-2-3-1',
-        playingStyleTh:
-          meta?.playingStyleTh || 'เน้นสมดุลเกมรุก-รับตามโครงสร้างแท็กติกพรีเมียร์ลีกสมัยใหม่',
-        playingStyleEn:
-          meta?.playingStyleEn || 'Balanced modern Premier League tactical structure.',
-        historyTh:
-          meta?.historyTh || 'สโมสรสมาชิกฟุตบอลพรีเมียร์ลีก อังกฤษ',
+        playingStyleTh: meta?.playingStyleTh || 'เน้นสมดุลเกมรุก-รับตามโครงสร้างแท็กติกพรีเมียร์ลีกสมัยใหม่',
+        playingStyleEn: meta?.playingStyleEn || 'Balanced modern Premier League tactical structure.',
+        historyTh: meta?.historyTh || 'สโมสรสมาชิกฟุตบอลพรีเมียร์ลีก อังกฤษ',
         historyEn: meta?.historyEn || 'English Premier League member club.',
         honoursTh: meta?.honoursTh || ['สโมสรพรีเมียร์ลีก อังกฤษ'],
         honoursEn: meta?.honoursEn || ['English Premier League Club'],
@@ -458,18 +554,14 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
         countryEn: 'England',
         stadiumName: meta?.stadiumName || 'Premier League Stadium',
         stadiumCapacity: meta?.stadiumCapacity ?? null,
-        stadiumSummaryTh:
-          meta?.stadiumSummaryTh || 'สนามเหย้าประจำสโมสรในศึกพรีเมียร์ลีก อังกฤษ',
-        stadiumSummaryEn:
-          meta?.stadiumSummaryEn || 'Official Premier League home venue.',
+        stadiumSummaryTh: meta?.stadiumSummaryTh || 'สนามเหย้าประจำสโมสรในศึกพรีเมียร์ลีก อังกฤษ',
+        stadiumSummaryEn: meta?.stadiumSummaryEn || 'Official Premier League home venue.',
         stadiumPitchSize: meta?.stadiumPitchSize || '105m × 68m',
         stadiumOpened: meta?.stadiumOpened ?? null,
         managerName: null,
         defaultFormation: meta?.defaultFormation || '4-2-3-1',
-        playingStyleTh:
-          meta?.playingStyleTh || 'เน้นสมดุลเกมรุก-รับตามโครงสร้างแท็กติกพรีเมียร์ลีกสมัยใหม่',
-        playingStyleEn:
-          meta?.playingStyleEn || 'Balanced modern Premier League tactical structure.',
+        playingStyleTh: meta?.playingStyleTh || 'เน้นสมดุลเกมรุก-รับตามโครงสร้างแท็กติกพรีเมียร์ลีกสมัยใหม่',
+        playingStyleEn: meta?.playingStyleEn || 'Balanced modern Premier League tactical structure.',
         historyTh: meta?.historyTh || 'สโมสรสมาชิกฟุตบอลพรีเมียร์ลีก อังกฤษ',
         historyEn: meta?.historyEn || 'English Premier League member club.',
         honoursTh: meta?.honoursTh || ['สโมสรพรีเมียร์ลีก อังกฤษ'],
@@ -482,7 +574,6 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
     });
   }
 
-  // Sort strictly by official league position
   teams.sort((a, b) => a.position - b.position);
 
   return {
@@ -492,7 +583,7 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
     standingsSource,
     standingsSourceLabel,
     fixturesSourceLabel: 'ESPN Premier League Live Fixtures',
-    geminiConfigured: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+    geminiConfigured: Boolean(resolveGeminiApiKey(env)),
     teams,
     fixtures: fixturesBundle.fixtures,
     fetchedAt: new Date().toISOString(),
@@ -503,16 +594,16 @@ async function buildOverviewPayload(footballEnv: FootballApiEnvConfig): Promise<
 async function fetchTeamRoster(
   espnId: string,
   footballDataTeamId: string | null,
-  footballEnv: FootballApiEnvConfig
+  env: FootballStudioEnvConfig
 ): Promise<StudioRosterPayload> {
   const [espnRoster, fdTeam] = await Promise.all([
     fetchJsonWithTimeout<Record<string, unknown>>(`${ESPN_BASE}/teams/${encodeURIComponent(espnId)}/roster`).catch(
       () => null
     ),
-    footballDataTeamId && /^\d{1,7}$/.test(footballDataTeamId) && (footballEnv.FOOTBALL_DATA_API_KEY || '').trim()
+    footballDataTeamId && /^\d{1,7}$/.test(footballDataTeamId) && (env.FOOTBALL_DATA_API_KEY || '').trim()
       ? handleFootballStandingsRequest(
-          new Request(`http://localhost/standings/teams/${footballDataTeamId}`, { method: 'GET' }),
-          footballEnv
+          new Request(`https://internal.local/standings/teams/${footballDataTeamId}`, { method: 'GET' }),
+          env
         )
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null)
@@ -524,7 +615,6 @@ async function fetchTeamRoster(
   let managerName: string | null = null;
   let source = 'ESPN Premier League Roster API';
 
-  // Prefer football-data.org coach name when available (more up-to-date than ESPN's legacy coach array)
   if (fdTeam && typeof fdTeam === 'object' && 'team' in fdTeam) {
     const t = (fdTeam as { team?: { name?: string; coach?: { name?: string } | null } }).team;
     if (t?.name) teamName = t.name;
@@ -606,7 +696,6 @@ async function fetchTeamRoster(
     }
   }
 
-  // Sort players by appearances descending (so active first-team starters surface first), then jersey number
   players.sort((a, b) => {
     const appDiff = (b.appearances ?? -1) - (a.appearances ?? -1);
     if (appDiff !== 0) return appDiff;
@@ -628,15 +717,17 @@ async function fetchTeamRoster(
   };
 }
 
-// Helper: invoke Gemini Interactions API with 1 automatic retry on transient errors
-async function runGeminiInteraction<T>(params: {
-  systemInstruction: string;
-  input: string;
-  schema: Record<string, unknown>;
-}): Promise<T> {
-  const ai = getGeminiClient();
+async function runGeminiInteraction<T>(
+  env: FootballStudioEnvConfig,
+  params: {
+    systemInstruction: string;
+    input: string;
+    schema: Record<string, unknown>;
+  }
+): Promise<T> {
+  const ai = getGeminiClient(env);
   if (!ai) {
-    const err = new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ (Settings > Secrets)');
+    const err = new Error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์ (Cloudflare Secret หรือ Settings > Secrets)');
     (err as Error & { statusCode?: number }).statusCode = 503;
     throw err;
   }
@@ -665,7 +756,6 @@ async function runGeminiInteraction<T>(params: {
     } catch (error) {
       lastError = error;
       const msg = error instanceof Error ? error.message : String(error);
-      // Do not retry auth / invalid key / quota errors
       if (/API_KEY|PERMISSION_DENIED|RESOURCE_EXHAUSTED|400|401|403|429/i.test(msg)) {
         break;
       }
@@ -687,7 +777,7 @@ function mapGeminiHttpError(error: unknown): { status: number; message: string }
   if (/API_KEY_INVALID|PERMISSION_DENIED|401|403/i.test(rawMsg)) {
     return {
       status: 502,
-      message: 'API Key ของ Google Gemini ไม่ถูกต้องหรือไม่มีสิทธิ์เข้าถึง กรุณาตรวจสอบใน Settings > Secrets',
+      message: 'API Key ของ Google Gemini ไม่ถูกต้องหรือไม่มีสิทธิ์เข้าถึง กรุณาตรวจสอบการตั้งค่า Secret บนเซิร์ฟเวอร์',
     };
   }
   if (/RESOURCE_EXHAUSTED|429/i.test(rawMsg)) {
@@ -709,27 +799,49 @@ function sanitizeNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig): express.Router {
-  const router = express.Router();
-  router.use(express.json({ limit: '64kb' }));
+export async function handleFootballStudioRequest(
+  request: Request,
+  env: FootballStudioEnvConfig
+): Promise<Response> {
+  const method = request.method.toUpperCase();
+  const url = new URL(request.url);
+  const fullPath = url.pathname.replace(/\/+$/, '') || '/';
+  const subPath = fullPath.startsWith(STUDIO_PREFIX)
+    ? fullPath.slice(STUDIO_PREFIX.length) || '/'
+    : fullPath;
 
-  // 1. GET /api/football-studio/overview — 20 clubs + live standings + upcoming fixtures
-  router.get('/overview', async (req, res) => {
+  // Handle CORS Preflight cleanly on Cloudflare Edge & Node
+  if (method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: buildHeaders(request, env, 'no-store'),
+    });
+  }
+
+  // 1. GET /api/football-studio/overview
+  if (subPath === '/overview') {
+    if (method !== 'GET') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
     try {
-      const forceRefresh = req.query.refresh === '1';
+      const forceRefresh = url.searchParams.get('refresh') === '1';
       const cacheKey = 'PL_OVERVIEW';
       const now = Date.now();
       const cached = overviewCache.get(cacheKey);
 
       if (cached && (!forceRefresh ? now - cached.savedAtMs < OVERVIEW_TTL_MS : now - cached.savedAtMs < 15_000)) {
-        res.setHeader('Cache-Control', 'public, max-age=120');
-        res.json({ ...cached.data, cached: true });
-        return;
+        return jsonResponse(
+          request,
+          env,
+          200,
+          { ...cached.data, cached: true },
+          'public, max-age=120, s-maxage=300'
+        );
       }
 
       let pending = inflightOverview.get(cacheKey);
       if (!pending) {
-        pending = buildOverviewPayload(footballEnv).finally(() => {
+        pending = buildOverviewPayload(env).finally(() => {
           inflightOverview.delete(cacheKey);
         });
         inflightOverview.set(cacheKey, pending);
@@ -737,41 +849,47 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
 
       const payload = await pending;
       overviewCache.set(cacheKey, { data: payload, savedAtMs: Date.now() });
-      res.setHeader('Cache-Control', 'public, max-age=120');
-      res.json(payload);
+      return jsonResponse(request, env, 200, payload, 'public, max-age=120, s-maxage=300');
     } catch (error) {
       console.error('[Football Studio Overview] Error:', error);
-      res.status(502).json({
+      return jsonResponse(request, env, 502, {
         ok: false,
         error: 'ไม่สามารถดึงข้อมูลสโมสรพรีเมียร์ลีกได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
       });
     }
-  });
+  }
 
-  // 2. GET /api/football-studio/teams/:teamId/roster — Real club roster + stats
-  router.get('/teams/:teamId/roster', async (req, res) => {
-    const teamId = String(req.params.teamId || '').trim();
+  // 2. GET /api/football-studio/teams/:teamId/roster
+  const rosterMatch = subPath.match(/^\/teams\/([^/]+)\/roster$/);
+  if (rosterMatch) {
+    if (method !== 'GET') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
+    const teamId = decodeURIComponent(rosterMatch[1] || '').trim();
     if (!/^\d{1,6}$/.test(teamId)) {
-      res.status(400).json({ ok: false, error: 'รหัสสโมสรไม่ถูกต้อง' });
-      return;
+      return jsonResponse(request, env, 400, { ok: false, error: 'รหัสสโมสรไม่ถูกต้อง' });
     }
 
-    const fdIdRaw = typeof req.query.fdId === 'string' ? req.query.fdId.trim() : '';
+    const fdIdRaw = (url.searchParams.get('fdId') || '').trim();
     const fdId = /^\d{1,7}$/.test(fdIdRaw) ? fdIdRaw : null;
 
     const cacheKey = `${teamId}:${fdId || ''}`;
     const now = Date.now();
     const cached = rosterCache.get(cacheKey);
     if (cached && now - cached.savedAtMs < ROSTER_TTL_MS) {
-      res.setHeader('Cache-Control', 'public, max-age=600');
-      res.json({ ...cached.data, cached: true });
-      return;
+      return jsonResponse(
+        request,
+        env,
+        200,
+        { ...cached.data, cached: true },
+        'public, max-age=600, s-maxage=1800'
+      );
     }
 
     try {
       let pending = inflightRoster.get(cacheKey);
       if (!pending) {
-        pending = fetchTeamRoster(teamId, fdId, footballEnv).finally(() => {
+        pending = fetchTeamRoster(teamId, fdId, env).finally(() => {
           inflightRoster.delete(cacheKey);
         });
         inflightRoster.set(cacheKey, pending);
@@ -779,36 +897,43 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
 
       const payload = await pending;
       rosterCache.set(cacheKey, { data: payload, savedAtMs: Date.now() });
-      res.setHeader('Cache-Control', 'public, max-age=600');
-      res.json(payload);
+      return jsonResponse(request, env, 200, payload, 'public, max-age=600, s-maxage=1800');
     } catch (error) {
       console.error('[Football Studio Roster] Error:', error);
-      res.status(502).json({
+      return jsonResponse(request, env, 502, {
         ok: false,
         error: 'ไม่สามารถดึงรายชื่อนักเตะของสโมสรได้ในขณะนี้',
       });
     }
-  });
+  }
 
-  // 3. POST /api/football-studio/ai/analyze-team — Full 8-section Gemini Tactical Analysis
-  router.post('/ai/analyze-team', async (req, res) => {
-    const ip = getClientIp(req);
+  // 3. POST /api/football-studio/ai/analyze-team
+  if (subPath === '/ai/analyze-team') {
+    if (method !== 'POST') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
+    const ip = getClientIp(request);
     const rate = checkAiRateLimit(ip);
     if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retryAfterSec));
-      res.status(429).json({
-        ok: false,
-        error: `ส่งคำขอวิเคราะห์ AI ถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาทีแล้วลองใหม่`,
-      });
-      return;
+      return jsonResponse(
+        request,
+        env,
+        429,
+        { ok: false, error: `ส่งคำขอวิเคราะห์ AI ถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาทีแล้วลองใหม่` },
+        'no-store',
+        { 'Retry-After': String(rate.retryAfterSec) }
+      );
     }
 
-    const body = (req.body || {}) as Record<string, unknown>;
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      return jsonResponse(request, env, parsedBody.status, { ok: false, error: parsedBody.error });
+    }
+    const body = parsedBody.data;
     const team = (body.team || {}) as Record<string, unknown>;
     const teamName = sanitizeText(team.name, 80);
     if (!teamName) {
-      res.status(400).json({ ok: false, error: 'กรุณาระบุข้อมูลสโมสรที่ต้องการวิเคราะห์' });
-      return;
+      return jsonResponse(request, env, 400, { ok: false, error: 'กรุณาระบุข้อมูลสโมสรที่ต้องการวิเคราะห์' });
     }
 
     const formation = sanitizeText(body.formation, 16) || '4-2-3-1';
@@ -845,8 +970,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
     const cacheKey = `TEAM:${teamName}:${teamSnapshot.points}:${teamSnapshot.played}:${formation}:${verifiedSquad.length}`;
     const cached = aiAnalysisCache.get(cacheKey);
     if (cached && Date.now() - cached.savedAtMs < AI_CACHE_TTL_MS) {
-      res.json({ ...cached.data, cached: true });
-      return;
+      return jsonResponse(request, env, 200, { ...cached.data, cached: true });
     }
 
     const systemInstruction = [
@@ -863,34 +987,22 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
       properties: {
         teamOverview: {
           type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            bullets: { type: 'array', items: { type: 'string' } },
-          },
+          properties: { summary: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } },
           required: ['summary', 'bullets'],
         },
         attackAnalysis: {
           type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            bullets: { type: 'array', items: { type: 'string' } },
-          },
+          properties: { summary: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } },
           required: ['summary', 'bullets'],
         },
         defenseAnalysis: {
           type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            bullets: { type: 'array', items: { type: 'string' } },
-          },
+          properties: { summary: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } },
           required: ['summary', 'bullets'],
         },
         midfieldAnalysis: {
           type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            bullets: { type: 'array', items: { type: 'string' } },
-          },
+          properties: { summary: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } },
           required: ['summary', 'bullets'],
         },
         keyPlayers: {
@@ -901,11 +1013,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
               type: 'array',
               items: {
                 type: 'object',
-                properties: {
-                  name: { type: 'string' },
-                  role: { type: 'string' },
-                  impact: { type: 'string' },
-                },
+                properties: { name: { type: 'string' }, role: { type: 'string' }, impact: { type: 'string' } },
                 required: ['name', 'role', 'impact'],
               },
             },
@@ -933,10 +1041,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         },
         matchInsight: {
           type: 'object',
-          properties: {
-            summary: { type: 'string' },
-            bullets: { type: 'array', items: { type: 'string' } },
-          },
+          properties: { summary: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } },
           required: ['summary', 'bullets'],
         },
       },
@@ -965,7 +1070,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
             tacticalAnalysis: { recommendedFormation: string; summary: string; bullets: string[] };
             strengthAndWeakness: { strengths: string[]; weaknesses: string[]; opportunities: string[]; risks: string[] };
             matchInsight: { summary: string; bullets: string[] };
-          }>({
+          }>(env, {
             systemInstruction,
             input: `วิเคราะห์ข้อมูลจริงของสโมสรพรีเมียร์ลีกต่อไปนี้เป็นภาษาไทยอย่างละเอียดครบ 8 หัวข้อ (A–H):\n${JSON.stringify(teamSnapshot, null, 2)}`,
             schema,
@@ -1000,35 +1105,43 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
       }
 
       const result = await pending;
-      res.json(result);
+      return jsonResponse(request, env, 200, result);
     } catch (error) {
       console.error('[Gemini Analyze Team] Error:', error);
       const mapped = mapGeminiHttpError(error);
-      res.status(mapped.status).json({ ok: false, error: mapped.message });
+      return jsonResponse(request, env, mapped.status, { ok: false, error: mapped.message });
     }
-  });
+  }
 
-  // 4. POST /api/football-studio/ai/ask — Follow-up Tactical Q&A
-  router.post('/ai/ask', async (req, res) => {
-    const ip = getClientIp(req);
+  // 4. POST /api/football-studio/ai/ask
+  if (subPath === '/ai/ask') {
+    if (method !== 'POST') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
+    const ip = getClientIp(request);
     const rate = checkAiRateLimit(ip);
     if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retryAfterSec));
-      res.status(429).json({
-        ok: false,
-        error: `ส่งคำถามถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที`,
-      });
-      return;
+      return jsonResponse(
+        request,
+        env,
+        429,
+        { ok: false, error: `ส่งคำถามถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที` },
+        'no-store',
+        { 'Retry-After': String(rate.retryAfterSec) }
+      );
     }
 
-    const body = (req.body || {}) as Record<string, unknown>;
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      return jsonResponse(request, env, parsedBody.status, { ok: false, error: parsedBody.error });
+    }
+    const body = parsedBody.data;
     const question = sanitizeText(body.question, 300);
     const team = (body.team || {}) as Record<string, unknown>;
     const teamName = sanitizeText(team.name, 80);
 
     if (!teamName || !question) {
-      res.status(400).json({ ok: false, error: 'กรุณาเลือกทีมและพิมพ์คำถามที่ต้องการถาม AI' });
-      return;
+      return jsonResponse(request, env, 400, { ok: false, error: 'กรุณาเลือกทีมและพิมพ์คำถามที่ต้องการถาม AI' });
     }
 
     const rawPlayers = Array.isArray(body.players) ? (body.players as Array<Record<string, unknown>>).slice(0, 18) : [];
@@ -1059,7 +1172,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
     };
 
     try {
-      const parsed = await runGeminiInteraction<{ answer: string; verifiedFactsUsed: string[] }>({
+      const parsed = await runGeminiInteraction<{ answer: string; verifiedFactsUsed: string[] }>(env, {
         systemInstruction:
           'คุณคือนักวิเคราะห์แท็กติกฟุตบอลพรีเมียร์ลีก ตอบคำถามเป็นภาษาไทยอย่างชัดเจน กระชับ อ้างอิงเฉพาะข้อเท็จจริงจากข้อมูลที่ให้มา ห้ามแต่งชื่อนักเตะหรือสถิติปลอม หากไม่มีข้อมูลเพียงพอให้บอกตรงๆ แยกข้อเท็จจริงออกจากความเห็นเสมอ',
         input: `ตอบคำถามแฟนฟุตบอลโดยอิงจากข้อมูลจริงนี้:\n${JSON.stringify(contextPayload, null, 2)}`,
@@ -1083,36 +1196,44 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         generatedAt: new Date().toISOString(),
         model: GEMINI_MODEL,
       };
-      res.json(result);
+      return jsonResponse(request, env, 200, result);
     } catch (error) {
       console.error('[Gemini Ask] Error:', error);
       const mapped = mapGeminiHttpError(error);
-      res.status(mapped.status).json({ ok: false, error: mapped.message });
+      return jsonResponse(request, env, mapped.status, { ok: false, error: mapped.message });
     }
-  });
+  }
 
-  // 5. POST /api/football-studio/ai/compare — Gemini AI Team Comparison (Team A vs Team B)
-  router.post('/ai/compare', async (req, res) => {
-    const ip = getClientIp(req);
+  // 5. POST /api/football-studio/ai/compare
+  if (subPath === '/ai/compare') {
+    if (method !== 'POST') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
+    const ip = getClientIp(request);
     const rate = checkAiRateLimit(ip);
     if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retryAfterSec));
-      res.status(429).json({
-        ok: false,
-        error: `ส่งคำขอเปรียบเทียบถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที`,
-      });
-      return;
+      return jsonResponse(
+        request,
+        env,
+        429,
+        { ok: false, error: `ส่งคำขอเปรียบเทียบถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที` },
+        'no-store',
+        { 'Retry-After': String(rate.retryAfterSec) }
+      );
     }
 
-    const body = (req.body || {}) as Record<string, unknown>;
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      return jsonResponse(request, env, parsedBody.status, { ok: false, error: parsedBody.error });
+    }
+    const body = parsedBody.data;
     const teamA = (body.teamA || {}) as Record<string, unknown>;
     const teamB = (body.teamB || {}) as Record<string, unknown>;
     const nameA = sanitizeText(teamA.name, 80);
     const nameB = sanitizeText(teamB.name, 80);
 
     if (!nameA || !nameB || nameA === nameB) {
-      res.status(400).json({ ok: false, error: 'กรุณาเลือก 2 สโมสรที่แตกต่างกันเพื่อเปรียบเทียบ' });
-      return;
+      return jsonResponse(request, env, 400, { ok: false, error: 'กรุณาเลือก 2 สโมสรที่แตกต่างกันเพื่อเปรียบเทียบ' });
     }
 
     const snapA = {
@@ -1147,8 +1268,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
     const cacheKey = `CMP:${nameA}:${snapA.points}:${nameB}:${snapB.points}`;
     const cached = aiCompareCache.get(cacheKey);
     if (cached && Date.now() - cached.savedAtMs < AI_CACHE_TTL_MS) {
-      res.json({ ...cached.data, cached: true });
-      return;
+      return jsonResponse(request, env, 200, { ...cached.data, cached: true });
     }
 
     try {
@@ -1159,7 +1279,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         teamAEdge: string[];
         teamBEdge: string[];
         keyDecidingFactors: string[];
-      }>({
+      }>(env, {
         systemInstruction:
           'คุณคือนักวิเคราะห์ฟุตบอลพรีเมียร์ลีก เปรียบเทียบสองสโมสรเป็นภาษาไทยโดยอ้างอิงเฉพาะตัวเลขตารางคะแนนและสไตล์การเล่นที่ให้มา ห้ามแต่งสถิติหรือชื่อนักเตะที่ไม่ได้ให้มา และห้ามรับประกันผลแพ้ชนะ',
         input: `เปรียบเทียบสองทีมพรีเมียร์ลีกต่อไปนี้:\nTeam A: ${JSON.stringify(snapA)}\nTeam B: ${JSON.stringify(snapB)}`,
@@ -1188,40 +1308,47 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         model: GEMINI_MODEL,
       };
       aiCompareCache.set(cacheKey, { data: result, savedAtMs: Date.now() });
-      res.json(result);
+      return jsonResponse(request, env, 200, result);
     } catch (error) {
       console.error('[Gemini Compare] Error:', error);
       const mapped = mapGeminiHttpError(error);
-      res.status(mapped.status).json({ ok: false, error: mapped.message });
+      return jsonResponse(request, env, mapped.status, { ok: false, error: mapped.message });
     }
-  });
+  }
 
-  // 6. POST /api/football-studio/ai/match-preview — Gemini AI Match Preview
-  router.post('/ai/match-preview', async (req, res) => {
-    const ip = getClientIp(req);
+  // 6. POST /api/football-studio/ai/match-preview
+  if (subPath === '/ai/match-preview') {
+    if (method !== 'POST') {
+      return jsonResponse(request, env, 405, { ok: false, error: 'Method Not Allowed' });
+    }
+    const ip = getClientIp(request);
     const rate = checkAiRateLimit(ip);
     if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retryAfterSec));
-      res.status(429).json({
-        ok: false,
-        error: `ส่งคำขอวิเคราะห์ก่อนเกมถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที`,
-      });
-      return;
+      return jsonResponse(
+        request,
+        env,
+        429,
+        { ok: false, error: `ส่งคำขอวิเคราะห์ก่อนเกมถี่เกินไป กรุณารอ ${rate.retryAfterSec} วินาที` },
+        'no-store',
+        { 'Retry-After': String(rate.retryAfterSec) }
+      );
     }
 
-    const body = (req.body || {}) as Record<string, unknown>;
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) {
+      return jsonResponse(request, env, parsedBody.status, { ok: false, error: parsedBody.error });
+    }
+    const body = parsedBody.data;
     const fixture = (body.fixture || {}) as Record<string, unknown>;
     const fixtureName = sanitizeText(fixture.name, 120);
     if (!fixtureName) {
-      res.status(400).json({ ok: false, error: 'กรุณาเลือกคู่แข่งขันจากตารางโปรแกรม' });
-      return;
+      return jsonResponse(request, env, 400, { ok: false, error: 'กรุณาเลือกคู่แข่งขันจากตารางโปรแกรม' });
     }
 
     const cacheKey = `PREV:${sanitizeText(fixture.id, 40) || fixtureName}`;
     const cached = aiPreviewCache.get(cacheKey);
     if (cached && Date.now() - cached.savedAtMs < AI_CACHE_TTL_MS) {
-      res.json({ ...cached.data, cached: true });
-      return;
+      return jsonResponse(request, env, 200, { ...cached.data, cached: true });
     }
 
     const matchContext = {
@@ -1240,7 +1367,7 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         awayStrengthsWeaknesses: string[];
         playersToWatch: string[];
         keyMatchFactors: string[];
-      }>({
+      }>(env, {
         systemInstruction:
           'คุณคือนักวิเคราะห์ก่อนการแข่งขันพรีเมียร์ลีก ตอบเป็นภาษาไทยอย่างมืออาชีพ วิเคราะห์รูปแบบการเล่นที่คาดว่าจะใช้ จุดแข็ง-จุดอ่อนทั้งสองฝั่ง และปัจจัยสำคัญของเกม ห้ามแต่งชื่อนักเตะหรือสถิติที่ไม่ได้ส่งมา (หากไม่มีรายชื่อนักเตะในข้อมูล ให้ระบุบทบาทตำแหน่งที่น่าจับตามองแทน) และห้ามรับประกันผลการแข่งขัน',
         input: `วิเคราะห์ก่อนเกมพรีเมียร์ลีกคู่นี้:\n${JSON.stringify(matchContext, null, 2)}`,
@@ -1276,13 +1403,13 @@ export function createFootballAiStudioRouter(footballEnv: FootballApiEnvConfig):
         model: GEMINI_MODEL,
       };
       aiPreviewCache.set(cacheKey, { data: result, savedAtMs: Date.now() });
-      res.json(result);
+      return jsonResponse(request, env, 200, result);
     } catch (error) {
       console.error('[Gemini Match Preview] Error:', error);
       const mapped = mapGeminiHttpError(error);
-      res.status(mapped.status).json({ ok: false, error: mapped.message });
+      return jsonResponse(request, env, mapped.status, { ok: false, error: mapped.message });
     }
-  });
+  }
 
-  return router;
+  return jsonResponse(request, env, 404, { ok: false, error: 'ไม่พบปลายทาง API ที่ร้องขอ' });
 }

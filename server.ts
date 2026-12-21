@@ -14,8 +14,12 @@ import {
   isFootballStandingsPath,
 } from './shared/football-core/standingsHandler';
 import type { FootballApiEnvConfig } from './shared/football-core/types';
+import {
+  type FootballStudioEnvConfig,
+  handleFootballStudioRequest,
+  isFootballStudioPath,
+} from './shared/football-studio/studioHandler';
 import { LocalSqliteD1Adapter } from './server/localD1Adapter';
-import { createFootballAiStudioRouter } from './server/footballAiStudio';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +46,11 @@ async function startServer() {
     FOOTBALL_DATA_API_KEY: process.env.FOOTBALL_DATA_API_KEY || '',
     ALLOWED_ORIGIN: process.env.ALLOWED_ORIGIN || '',
     ENVIRONMENT: IS_PROD ? 'production' : 'development',
+  };
+
+  const studioEnv: FootballStudioEnvConfig = {
+    ...footballEnv,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   };
 
   const toWebRequest = (req: express.Request): Request => {
@@ -108,10 +117,6 @@ async function startServer() {
     }
   });
 
-  // Modular AI Football Tactical Studio API (/api/football-studio/*)
-  // Completely isolated from existing /standings and /api/auth routes
-  app.use('/api/football-studio', createFootballAiStudioRouter(footballEnv));
-
   // Capture raw JSON body for Web Fetch Request bridge on /api/*
   app.use('/api', express.raw({ type: '*/*', limit: '256kb' }), async (req, res) => {
     try {
@@ -129,6 +134,7 @@ async function startServer() {
             runtime: 'node-express',
             dbBound: true,
             footballApiConfigured: Boolean((footballEnv.FOOTBALL_DATA_API_KEY || '').trim()),
+            geminiConfigured: Boolean((studioEnv.GEMINI_API_KEY || '').trim()),
           });
         return;
       }
@@ -136,6 +142,13 @@ async function startServer() {
       if (isFootballStandingsPath(reqPath)) {
         const footballRes = await handleFootballStandingsRequest(webRequest, footballEnv);
         await sendWebResponse(footballRes, res);
+        return;
+      }
+
+      // Modular AI Football Tactical Studio API (/api/football-studio/*) — same handler as Cloudflare Workers/Pages
+      if (isFootballStudioPath(reqPath)) {
+        const studioRes = await handleFootballStudioRequest(webRequest, studioEnv);
+        await sendWebResponse(studioRes, res);
         return;
       }
 

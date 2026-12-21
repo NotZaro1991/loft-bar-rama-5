@@ -8,8 +8,13 @@ import {
   isFootballStandingsPath,
 } from '../../shared/football-core/standingsHandler';
 import type { FootballApiEnvConfig } from '../../shared/football-core/types';
+import {
+  type FootballStudioEnvConfig,
+  handleFootballStudioRequest,
+  isFootballStudioPath,
+} from '../../shared/football-studio/studioHandler';
 
-export interface PagesFunctionEnv extends AuthEnvConfig, FootballApiEnvConfig {
+export interface PagesFunctionEnv extends AuthEnvConfig, FootballApiEnvConfig, FootballStudioEnvConfig {
   DB?: D1LikeDatabase;
 }
 
@@ -31,6 +36,7 @@ export async function onRequest(context: PagesRequestContext): Promise<Response>
         runtime: 'cloudflare-pages-functions',
         dbBound: Boolean(env.DB),
         footballApiConfigured: Boolean((env.FOOTBALL_DATA_API_KEY || '').trim()),
+        geminiConfigured: Boolean((env.GEMINI_API_KEY || '').trim()),
       }),
       {
         status: 200,
@@ -45,6 +51,10 @@ export async function onRequest(context: PagesRequestContext): Promise<Response>
 
   if (isFootballStandingsPath(path)) {
     return handleFootballStandingsRequest(request, env);
+  }
+
+  if (isFootballStudioPath(path)) {
+    return handleFootballStudioRequest(request, env);
   }
 
   if (!env.DB) {

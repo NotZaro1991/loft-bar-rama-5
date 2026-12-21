@@ -44,3 +44,4 @@ ENVIRONMENT = "production"
 #   npx wrangler secret put SUPER_ADMIN_SETUP_SECRET
 #   npx wrangler secret put ALLOWED_ORIGIN
 #   npx wrangler secret put FOOTBALL_DATA_API_KEY
+#   npx wrangler secret put GEMINI_API_KEY

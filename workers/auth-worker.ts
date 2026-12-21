@@ -10,12 +10,17 @@ import {
   isFootballStandingsPath,
 } from '../shared/football-core/standingsHandler';
 import type { FootballApiEnvConfig } from '../shared/football-core/types';
+import {
+  type FootballStudioEnvConfig,
+  handleFootballStudioRequest,
+  isFootballStudioPath,
+} from '../shared/football-studio/studioHandler';
 
 interface AssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface CloudflareWorkerEnv extends AuthEnvConfig, FootballApiEnvConfig {
+export interface CloudflareWorkerEnv extends AuthEnvConfig, FootballApiEnvConfig, FootballStudioEnvConfig {
   DB?: D1LikeDatabase;
   ASSETS?: AssetsFetcher;
 }
@@ -41,6 +46,7 @@ export default {
           dbBound: Boolean(env.DB),
           assetsBound: Boolean(env.ASSETS),
           footballApiConfigured: Boolean((env.FOOTBALL_DATA_API_KEY || '').trim()),
+          geminiConfigured: Boolean((env.GEMINI_API_KEY || '').trim()),
         }),
         { status: 200, headers: JSON_HEADERS }
       );
@@ -51,7 +57,12 @@ export default {
       return handleFootballStandingsRequest(request, env);
     }
 
-    // 3. API Routes (/api/*) handled by D1-backed Auth & RBAC Router
+    // 3. AI Football Tactical Studio API (/api/football-studio/*) — works independently on Cloudflare Edge
+    if (isFootballStudioPath(path)) {
+      return handleFootballStudioRequest(request, env);
+    }
+
+    // 4. API Routes (/api/*) handled by D1-backed Auth & RBAC Router
     if (path === '/api' || path.startsWith('/api/')) {
       if (!env.DB) {
         return new Response(
