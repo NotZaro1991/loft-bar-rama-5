@@ -162,7 +162,7 @@ export function CustomerProfilePage() {
                   <button
                     type="button"
                     onClick={() => setAvatarUrl('')}
-                    className="text-xs text-[#FF5577] hover:underline cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center rounded-lg border border-[#FF5577]/40 bg-[#FF5577]/10 px-3 text-xs font-medium text-[#FF85A1] hover:bg-[#FF5577]/20 transition-colors cursor-pointer"
                   >
                     ลบรูป
                   </button>

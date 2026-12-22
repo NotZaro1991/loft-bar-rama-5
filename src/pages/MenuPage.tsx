@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowUpDown,
@@ -17,6 +17,7 @@ import { Button, ButtonLink } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { ImageZoomModal, type ZoomableImageItem } from '../components/ui/ImageZoomModal';
 import { SafeImage } from '../components/ui/SafeImage';
+import { isUniqueMenuProductImage } from '../../shared/menu-images/promptBuilder';
 import { CategoryMenuIcon } from '../components/menu/CategoryMenuIcon';
 import { sortMenuProductsByPriceGrouped } from '../utils/menuSorting';
 
@@ -48,14 +49,11 @@ function formatThb(amount: number): string {
 }
 
 function hasValidProductImage(url: string | undefined | null): boolean {
-  if (!url) return false;
-  const trimmed = url.trim();
-  if (!trimmed) return false;
-  if (trimmed.includes('17974409')) return false;
-  return true;
+  return isUniqueMenuProductImage(url);
 }
 
 function isDrinkCategory(categoryId: string, isRegulated?: boolean): boolean {
+  if (categoryId.startsWith('cat_16')) return false;
   return Boolean(isRegulated) || DRINK_CAT_PREFIXES.some((prefix) => categoryId.startsWith(prefix));
 }
 
@@ -75,6 +73,23 @@ export function MenuPage() {
   const [sortMode, setSortMode] = useState<SortMode>('order');
   const [selectedProduct, setSelectedProduct] = useState<ProductDoc | null>(null);
   const [zoomItem, setZoomItem] = useState<ZoomableImageItem | null>(null);
+
+  // Close product detail modal on Escape and lock background scroll while open
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !zoomItem) {
+        setSelectedProduct(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedProduct, zoomItem]);
 
   // Visible active categories respecting store settings
   const visibleCategories = useMemo(() => {
@@ -125,7 +140,9 @@ export function MenuPage() {
     }
     if (groupTab === 'drinks') {
       return visibleCategories.filter(
-        (c) => DRINK_CAT_PREFIXES.some((p) => c.id.startsWith(p)) || c.isRegulated
+        (c) =>
+          !c.id.startsWith('cat_16') &&
+          (DRINK_CAT_PREFIXES.some((p) => c.id.startsWith(p)) || c.isRegulated)
       );
     }
     if (groupTab === 'extras') {
@@ -144,6 +161,10 @@ export function MenuPage() {
     }
     return map;
   }, [publicProducts]);
+
+  const groupedProductsCount = useMemo(() => {
+    return groupedCategories.reduce((sum, cat) => sum + (countByCategory.get(cat.id) ?? 0), 0);
+  }, [groupedCategories, countByCategory]);
 
   // Filtered & sorted products
   const filteredProducts = useMemo(() => {
@@ -405,7 +426,7 @@ export function MenuPage() {
                 }`}
               >
                 <span>{language === 'th' ? 'ทุกหมวดหมู่' : 'All Categories'}</span>
-                <span className="font-mono-tabular text-xs text-[#9BA5BC]">({publicProducts.length})</span>
+                <span className="font-mono-tabular text-xs text-[#9BA5BC]">({groupedProductsCount})</span>
               </button>
               {groupedCategories.map((cat) => {
                 const count = countByCategory.get(cat.id) ?? 0;
@@ -557,11 +578,11 @@ export function MenuPage() {
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="w-full max-w-lg overflow-hidden rounded-2xl bg-[#0D101B]/95 backdrop-blur-xl border border-[#00F5FF]/30 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.95),0_0_40px_-14px_rgba(157,0,255,0.45)]"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#0D101B]/95 backdrop-blur-xl border border-[#00F5FF]/30 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.95),0_0_40px_-14px_rgba(157,0,255,0.45)]"
             onClick={(e) => e.stopPropagation()}
           >
             {hasValidProductImage(selectedProduct.imageUrl) ? (
-              <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-[#0A0D18]">
+              <div className="relative aspect-square max-h-[380px] w-full overflow-hidden bg-[#0A0D18]">
                 <button
                   type="button"
                   onClick={() =>
@@ -587,8 +608,8 @@ export function MenuPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
-                  aria-label="Close"
-                  className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#07070B]/80 text-[#F4F1EA] hover:bg-[#07070B] cursor-pointer"
+                  aria-label={language === 'th' ? 'ปิดรายละเอียดเมนู' : 'Close menu detail'}
+                  className="absolute top-3 right-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-[#07070B]/85 text-[#F4F1EA] hover:border-[#00F5FF] hover:text-[#00F5FF] transition-colors cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -609,8 +630,8 @@ export function MenuPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
-                  aria-label="Close"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.08] text-[#F8F6F0] hover:bg-white/[0.15] cursor-pointer"
+                  aria-label={language === 'th' ? 'ปิดรายละเอียดเมนู' : 'Close menu detail'}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] text-[#F8F6F0] hover:border-[#00F5FF] hover:bg-white/[0.15] transition-colors cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -740,13 +761,13 @@ function ProductMenuCard({
       {/* Category-specific menu icon displayed on EVERY menu item */}
       <div className="shrink-0">
         {showThumb ? (
-          <div className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15 bg-[#0A0D18]">
+          <div className="relative h-20 w-20 sm:h-24 sm:w-24 aspect-square overflow-hidden rounded-xl border border-white/15 bg-[#0A0D18] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.9)]">
             <SafeImage
               src={product.imageUrl}
               alt={product.nameTh}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="absolute -bottom-1 -right-1 rounded-lg bg-[#080B14]/90 p-0.5">
+            <span className="absolute bottom-1 right-1 rounded-md bg-[#080B14]/88 p-0.5 backdrop-blur-sm">
               <CategoryMenuIcon
                 categoryId={product.categoryId}
                 categoryName={categoryLabel}

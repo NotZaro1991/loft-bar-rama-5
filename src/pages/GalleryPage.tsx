@@ -1361,7 +1361,7 @@ export function GalleryPage() {
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#D7DDF0]">
               {language === 'th'
-                ? 'รวมภาพบรรยากาศร้าน อาหารและเครื่องดื่ม โปรโมชั่น อีเวนต์ปาร์ตี้ ดนตรีสด เชียร์ฟุตบอล และคลังไฟล์วิดีโอ เลือกชมตามหมวดหมู่แท็ปสีนีออนได้เลยครับ'
+                ? 'รวมภาพบรรยากาศร้าน อาหารและเครื่องดื่ม โปรโมชั่น อีเวนต์ปาร์ตี้ ดนตรีสด เชียร์ฟุตบอล และคลังไฟล์วิดีโอ เลือกชมตามหมวดหมู่แท็บสีนีออนได้เลยครับ'
                 : 'Explore venue vibes, signature food & drinks, special promotions, party nights, live football, and video clips using the neon category tabs.'}
             </p>
           </div>
@@ -1427,7 +1427,8 @@ export function GalleryPage() {
               <button
                 type="button"
                 onClick={() => setAddPhotoOpen(false)}
-                className="p-1.5 rounded-lg text-[#9AA3B8] hover:text-[#F4F1EA] cursor-pointer"
+                aria-label={language === 'th' ? 'ปิดแผงเพิ่มรูปภาพ' : 'Close photo upload panel'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[#9AA3B8] hover:border-white/30 hover:text-[#F4F1EA] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1681,7 +1682,8 @@ export function GalleryPage() {
                     <button
                       type="button"
                       onClick={() => setAddVideoOpen(false)}
-                      className="p-1.5 rounded-lg text-[#9AA3B8] hover:text-[#F4F1EA] cursor-pointer"
+                      aria-label={language === 'th' ? 'ปิดแผงเพิ่มวิดีโอ' : 'Close add video form'}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[#9AA3B8] hover:border-white/30 hover:text-[#F4F1EA] transition-colors cursor-pointer"
                     >
                       <X className="h-5 w-5" />
                     </button>
@@ -1776,7 +1778,7 @@ export function GalleryPage() {
                       ? 'คุณสามารถกดปุ่ม "เลือกไฟล์วิดีโอ (MP4)" เพื่อเปิดดูคลิปจากเครื่อง หรือกด "วางลิงก์วิดีโอ" เพื่อเพิ่มคลิปจาก YouTube, Vimeo หรือไฟล์วิดีโอของร้านได้เลยครับ'
                       : 'Click "Choose Video File" to play local MP4/WebM clips or "Add Video URL" to embed YouTube, Vimeo, or direct MP4 links.'
                     : language === 'th'
-                      ? 'รอติดตามวิดีโอบรรยากาศร้านและดนตรีสดจากทาง LOFT BAR RAMA 5 เร็วๆ นี้ครับ'
+                      ? 'รอติดตามวิดีโอบรรยากาศร้านและดนตรีสดจากทาง LOFT BAR RAMA 5 เร็ว ๆ นี้ครับ'
                       : 'Venue highlights and live band clips from LOFT BAR RAMA 5 will appear here soon.'}
                 </p>
                 {isAdmin && (
@@ -1841,7 +1843,7 @@ export function GalleryPage() {
                           type="button"
                           onClick={() => handleRemoveVideo(vid)}
                           aria-label={language === 'th' ? 'ลบวิดีโอ' : 'Remove video'}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[#9AA3B8] hover:bg-[#FF5577]/20 hover:text-[#FF5577] cursor-pointer"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.06] text-[#9AA3B8] hover:border-[#FF5577]/45 hover:bg-[#FF5577]/20 hover:text-[#FF5577] transition-colors cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1878,7 +1880,7 @@ export function GalleryPage() {
                       ? 'แกลเลอรีพร้อมสำหรับเพิ่มรูปภาพใหม่แล้ว กดปุ่มด้านล่างเพื่อเลือกไฟล์รูปจากเครื่อง (เลือกหลายรูปได้) หรือวางลิงก์รูปภาพได้เลยครับ'
                       : 'The gallery is ready for new photos. Upload images directly from your device or paste an image URL.'
                     : language === 'th'
-                      ? 'ยังไม่มีรูปภาพในหมวดหมู่นี้ รอติดตามภาพบรรยากาศร้านและกิจกรรมจากทาง LOFT BAR RAMA 5 เร็วๆ นี้ครับ'
+                      ? 'ยังไม่มีรูปภาพในหมวดหมู่นี้ รอติดตามภาพบรรยากาศร้านและกิจกรรมจากทาง LOFT BAR RAMA 5 เร็ว ๆ นี้ครับ'
                       : 'No photos in this category yet. Fresh moments from LOFT BAR RAMA 5 will be added by our team soon.'}
                 </p>
                 {isAdmin && (
@@ -1997,7 +1999,7 @@ export function GalleryPage() {
                                         ? 'แก้ไขชื่อภาพและข้อความใต้ภาพ'
                                         : 'Edit photo title and caption'
                                     }
-                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-[#35E8FF]/15 hover:text-[#35E8FF] transition-colors cursor-pointer"
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9AA3B8] hover:border-[#35E8FF]/45 hover:bg-[#35E8FF]/15 hover:text-[#35E8FF] transition-colors cursor-pointer"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </button>
@@ -2007,7 +2009,7 @@ export function GalleryPage() {
                                       onClick={() => handleRemoveCustomPhoto(photo)}
                                       title={language === 'th' ? 'ลบรูปภาพนี้' : 'Remove photo'}
                                       aria-label={language === 'th' ? 'ลบรูปภาพนี้' : 'Remove photo'}
-                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-[#FF5577]/15 hover:text-[#FF5577] transition-colors cursor-pointer"
+                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9AA3B8] hover:border-[#FF5577]/45 hover:bg-[#FF5577]/15 hover:text-[#FF5577] transition-colors cursor-pointer"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -2050,7 +2052,7 @@ export function GalleryPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-[#35E8FF]/35 bg-[#121724] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.95)] overflow-hidden"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#35E8FF]/35 bg-[#121724] shadow-[0_24px_70px_-16px_rgba(0,0,0,0.95)]"
           >
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
               <div className="flex items-center gap-2.5">
@@ -2067,7 +2069,7 @@ export function GalleryPage() {
                 type="button"
                 onClick={() => setEditingPhoto(null)}
                 aria-label={language === 'th' ? 'ปิดหน้าต่างแก้ไข' : 'Close editor'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-white/[0.08] hover:text-[#F4F1EA] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] text-[#9AA3B8] hover:border-white/30 hover:bg-white/[0.1] hover:text-[#F4F1EA] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2133,7 +2135,7 @@ export function GalleryPage() {
                   onChange={(e) => setEditSubtitleTh(e.target.value)}
                   placeholder={
                     language === 'th'
-                      ? 'พิมพ์ข้อความบรรยายใต้ภาพ เช่น ดนตรีสดทุกคืน บรรยากาศชิลล์ๆ'
+                      ? 'พิมพ์ข้อความบรรยายใต้ภาพ เช่น ดนตรีสดทุกคืน บรรยากาศชิลล์ ๆ'
                       : 'Enter a photo caption or description...'
                   }
                   className="w-full rounded-xl bg-[#0B0F1A] border border-white/15 px-3.5 py-2.5 text-sm text-[#F4F1EA] placeholder:text-[#7C8499] focus:border-[#35E8FF] focus:outline-none resize-none"

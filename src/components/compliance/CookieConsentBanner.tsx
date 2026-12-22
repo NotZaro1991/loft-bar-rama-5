@@ -1,5 +1,6 @@
 import React from 'react';
 import { ShieldCheck, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { Button } from '../ui/Button';
@@ -11,6 +12,7 @@ import { Button } from '../ui/Button';
  */
 export function CookieConsentBanner() {
   const { t } = useLanguage();
+  const { pathname } = useLocation();
   const {
     cookieConsent,
     cookieBannerOpen,
@@ -23,11 +25,15 @@ export function CookieConsentBanner() {
     return null;
   }
 
+  const isBudgetPage = pathname === '/budget';
+
   return (
     <aside
       role="dialog"
       aria-label={t.cookie.title}
-      className="fixed bottom-[64px] md:bottom-6 left-3 sm:left-6 right-3 sm:right-auto sm:w-[440px] md:w-[468px] z-50 rounded-2xl loft-glass-elevated border border-[#35E8FF]/30 p-6 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.92),0_0_28px_-10px_rgba(53,232,255,0.35)] animate-loft-slide"
+      className={`fixed ${
+        isBudgetPage ? 'bottom-[120px] md:bottom-6' : 'bottom-[64px] md:bottom-6'
+      } left-3 sm:left-6 right-3 sm:right-auto sm:w-[440px] md:w-[468px] z-50 rounded-2xl loft-glass-elevated border border-[#35E8FF]/30 p-6 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.92),0_0_28px_-10px_rgba(53,232,255,0.35)] animate-loft-slide`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-[#F4F1EA] leading-snug">
@@ -39,7 +45,7 @@ export function CookieConsentBanner() {
             type="button"
             onClick={closeCookiePreferences}
             aria-label="Close"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#B7BDCC] hover:text-[#F4F1EA] hover:bg-white/[0.08] cursor-pointer shrink-0"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/[0.05] text-[#B7BDCC] hover:border-white/30 hover:text-[#F4F1EA] hover:bg-white/[0.1] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>

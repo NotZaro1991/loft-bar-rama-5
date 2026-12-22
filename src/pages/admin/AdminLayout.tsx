@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   Calculator,
+  Camera,
   Download,
   ExternalLink,
   FolderTree,
@@ -68,6 +69,9 @@ const AdminProfitAnalyticsPanel = lazyWithRetry(() =>
 const AdminImagesPanel = lazyWithRetry(() =>
   import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminImagesPanel }))
 );
+const AdminMenuImageStudioPanel = lazyWithRetry(() =>
+  import('./AdminMenuImageStudioPanel').then((m) => ({ default: m.AdminMenuImageStudioPanel }))
+);
 const AdminPromotionsPanel = lazyWithRetry(() =>
   import('./AdminPromotionsAndMediaPanel').then((m) => ({ default: m.AdminPromotionsPanel }))
 );
@@ -109,6 +113,7 @@ type AdminTab =
   | 'products'
   | 'categories'
   | 'promotions'
+  | 'menu-images'
   | 'images'
   | 'import'
   | 'export'
@@ -131,6 +136,7 @@ const VALID_TABS: ReadonlySet<AdminTab> = new Set<AdminTab>([
   'products',
   'categories',
   'promotions',
+  'menu-images',
   'images',
   'import',
   'export',
@@ -330,6 +336,12 @@ export function AdminLayout() {
       visible: isManagerOrAbove || isEditorOrAbove,
     },
     {
+      id: 'menu-images',
+      label: 'สตูดิโอภาพเมนู',
+      icon: <Camera className="h-4 w-4" />,
+      visible: isManagerOrAbove || isEditorOrAbove,
+    },
+    {
       id: 'images',
       label: 'จัดการรูปภาพ',
       icon: <ImageIcon className="h-4 w-4" />,
@@ -431,6 +443,8 @@ export function AdminLayout() {
         return <AdminCategoriesPanel />;
       case 'promotions':
         return <AdminPromotionsPanel />;
+      case 'menu-images':
+        return <AdminMenuImageStudioPanel />;
       case 'images':
         return <AdminImagesPanel />;
       case 'import':

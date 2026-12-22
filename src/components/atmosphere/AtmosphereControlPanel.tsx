@@ -117,7 +117,7 @@ export function AtmosphereControlPanel() {
       ref={containerRef}
       className={`fixed ${
         isBudgetPage ? 'bottom-[114px] md:bottom-[60px] lg:bottom-5' : 'bottom-[66px] md:bottom-5'
-      } left-2.5 md:left-4 z-40 transition-all duration-200`}
+      } left-2.5 md:left-4 ${open ? 'z-50' : 'z-40'} transition-all duration-200`}
     >
       {/* Popover Controls Drawer */}
       {open && (
@@ -142,13 +142,13 @@ export function AtmosphereControlPanel() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={resetDefaults}
                 title={language === 'th' ? 'คืนค่าเริ่มต้น' : 'Reset defaults'}
                 aria-label={language === 'th' ? 'คืนค่าเริ่มต้น' : 'Reset defaults'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-white/[0.07] hover:text-[#F4F1EA] transition-colors cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9AA3B8] hover:border-white/25 hover:bg-white/[0.08] hover:text-[#F4F1EA] transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
@@ -156,7 +156,7 @@ export function AtmosphereControlPanel() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={language === 'th' ? 'ปิดแผงควบคุม' : 'Close controls'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9AA3B8] hover:bg-white/[0.07] hover:text-[#F4F1EA] transition-colors cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 bg-white/[0.04] text-[#9AA3B8] hover:border-white/25 hover:bg-white/[0.08] hover:text-[#F4F1EA] transition-colors cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

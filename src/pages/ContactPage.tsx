@@ -261,15 +261,15 @@ export function ContactPage() {
                     rel="noopener noreferrer"
                     variant="secondary"
                     size="lg"
-                    className="!border-[#1877F2]/50 !bg-[#1877F2]/16 hover:!bg-[#1877F2]/28 !text-[#8DC5FF]"
+                    className="max-w-full whitespace-normal sm:whitespace-nowrap text-left sm:text-center px-4 sm:px-7 !border-[#1877F2]/50 !bg-[#1877F2]/16 hover:!bg-[#1877F2]/28 !text-[#8DC5FF]"
                   >
-                    <Facebook className="h-5 w-5 text-[#3B96FF]" />
+                    <Facebook className="h-5 w-5 shrink-0 text-[#3B96FF]" />
                     <span>
                       {language === 'th'
                         ? 'ติดตาม Facebook · LOFT BAR RAMA 5'
                         : 'Follow Facebook · LOFT BAR RAMA 5'}
                     </span>
-                    <ArrowUpRight className="h-4 w-4" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
                   </ExternalButtonLink>
                 )}
 
@@ -279,15 +279,15 @@ export function ContactPage() {
                   rel="noopener noreferrer"
                   variant="secondary"
                   size="lg"
-                  className="!border-[#FF1493]/50 !bg-[#FF1493]/16 hover:!bg-[#FF1493]/28 !text-[#FF9BD9]"
+                  className="max-w-full whitespace-normal sm:whitespace-nowrap text-left sm:text-center px-4 sm:px-7 !border-[#FF1493]/50 !bg-[#FF1493]/16 hover:!bg-[#FF1493]/28 !text-[#FF9BD9]"
                 >
-                  <Instagram className="h-5 w-5 text-[#FF6EC7]" />
+                  <Instagram className="h-5 w-5 shrink-0 text-[#FF6EC7]" />
                   <span>
                     {language === 'th'
                       ? 'ติดตาม Instagram · @loftbarrama5'
                       : 'Follow Instagram · @loftbarrama5'}
                   </span>
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="h-4 w-4 shrink-0" />
                 </ExternalButtonLink>
 
                 {settings.line_oa_url.trim() && (
@@ -297,13 +297,13 @@ export function ContactPage() {
                     rel="noopener noreferrer"
                     variant="secondary"
                     size="lg"
-                    className="!border-[#06C755]/50 !bg-[#06C755]/16 hover:!bg-[#06C755]/28 !text-[#7CFFA8]"
+                    className="max-w-full whitespace-normal sm:whitespace-nowrap text-left sm:text-center px-4 sm:px-7 !border-[#06C755]/50 !bg-[#06C755]/16 hover:!bg-[#06C755]/28 !text-[#7CFFA8]"
                   >
-                    <MessageCircle className="h-5 w-5 text-[#39FF14]" />
+                    <MessageCircle className="h-5 w-5 shrink-0 text-[#39FF14]" />
                     <span>
                       {language === 'th' ? 'ติดตาม LINE Official' : 'Follow LINE Official'}
                     </span>
-                    <ArrowUpRight className="h-4 w-4" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0" />
                   </ExternalButtonLink>
                 )}
               </div>

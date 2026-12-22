@@ -139,10 +139,10 @@ export function BackgroundMusicPlayer() {
             type="button"
             onClick={() => void togglePlay()}
             aria-label={isPlaying ? 'ปิดเพลง' : 'เปิดเพลง'}
-            className={`inline-flex h-7 sm:h-9 items-center gap-1 sm:gap-2 rounded-full sm:rounded-xl px-2 sm:px-3 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+            className={`inline-flex h-7 sm:h-9 items-center gap-1 sm:gap-2 rounded-full sm:rounded-xl border px-2 sm:px-3 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
               isPlaying
-                ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_14px_rgba(255,46,147,0.7)]'
-                : 'bg-white/[0.08] text-[#F4F1EA] hover:bg-[#FF2E93]/25 hover:text-[#FF85C8]'
+                ? 'border-[#FF2E93] bg-[#FF2E93] text-[#080B14] shadow-[0_0_14px_rgba(255,46,147,0.7)]'
+                : 'border-white/15 bg-white/[0.08] text-[#F4F1EA] hover:border-[#FF2E93]/60 hover:bg-[#FF2E93]/25 hover:text-[#FF85C8]'
             }`}
           >
             {isPlaying ? (
@@ -174,7 +174,7 @@ export function BackgroundMusicPlayer() {
             type="button"
             onClick={() => setIsExpanded(true)}
             aria-label={language === 'th' ? 'ขยายแถบควบคุมเสียง' : 'Expand volume controls'}
-            className="inline-flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full sm:rounded-xl bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
+            className="inline-flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full sm:rounded-xl border border-white/15 bg-white/[0.06] text-[#35E8FF] hover:border-[#35E8FF]/50 hover:bg-white/[0.12] transition-colors cursor-pointer"
           >
             <ChevronUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </button>
@@ -233,7 +233,7 @@ export function BackgroundMusicPlayer() {
               type="button"
               onClick={() => setIsExpanded(false)}
               aria-label={language === 'th' ? 'ย่อเครื่องเล่นเพลง' : 'Minimize music player'}
-              className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg text-[#7C8499] hover:bg-white/[0.08] hover:text-[#F4F1EA] cursor-pointer"
+              className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg border border-white/12 bg-white/[0.04] text-[#7C8499] hover:border-white/25 hover:bg-white/[0.08] hover:text-[#F4F1EA] transition-colors cursor-pointer"
             >
               <ChevronDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
@@ -245,10 +245,10 @@ export function BackgroundMusicPlayer() {
             <button
               type="button"
               onClick={() => void togglePlay()}
-              className={`inline-flex h-8 sm:h-10 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+              className={`inline-flex h-8 sm:h-10 shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg sm:rounded-xl border px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
                 isPlaying
-                  ? 'bg-[#FF2E93] text-[#080B14] shadow-[0_0_16px_rgba(255,46,147,0.72)] hover:brightness-110'
-                  : 'bg-[#FF2E93]/20 border border-[#FF2E93]/60 text-[#FF85C8] hover:bg-[#FF2E93] hover:text-[#080B14]'
+                  ? 'border-[#FF2E93] bg-[#FF2E93] text-[#080B14] shadow-[0_0_16px_rgba(255,46,147,0.72)] hover:brightness-110'
+                  : 'border-[#FF2E93]/60 bg-[#FF2E93]/20 text-[#FF85C8] hover:bg-[#FF2E93] hover:text-[#080B14]'
               }`}
             >
               {isPlaying ? (
@@ -270,7 +270,7 @@ export function BackgroundMusicPlayer() {
                 type="button"
                 onClick={toggleMute}
                 aria-label={volume === 0 ? 'เปิดเสียง' : 'ปิดเสียง'}
-                className="inline-flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#35E8FF] hover:bg-white/[0.12] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md sm:rounded-lg border border-white/12 bg-white/[0.06] text-[#35E8FF] hover:border-[#35E8FF]/45 hover:bg-white/[0.12] transition-colors cursor-pointer"
               >
                 <VolumeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
@@ -279,7 +279,7 @@ export function BackgroundMusicPlayer() {
                 type="button"
                 onClick={() => adjustVolume(-0.1)}
                 aria-label={language === 'th' ? 'ลดเสียง' : 'Decrease volume'}
-                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg border border-white/12 bg-white/[0.06] text-[#F4F1EA] hover:border-white/25 hover:bg-white/[0.14] transition-colors cursor-pointer"
               >
                 <Minus className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </button>
@@ -299,7 +299,7 @@ export function BackgroundMusicPlayer() {
                 type="button"
                 onClick={() => adjustVolume(0.1)}
                 aria-label={language === 'th' ? 'เร่งเสียง' : 'Increase volume'}
-                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg bg-white/[0.06] text-[#F4F1EA] hover:bg-white/[0.14] cursor-pointer"
+                className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-md sm:rounded-lg border border-white/12 bg-white/[0.06] text-[#F4F1EA] hover:border-white/25 hover:bg-white/[0.14] transition-colors cursor-pointer"
               >
                 <Plus className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
               </button>

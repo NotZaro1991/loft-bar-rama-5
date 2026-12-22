@@ -16,10 +16,12 @@ import { LOFT_BRAND_IMAGES } from '../../config/designTokens';
 import { useAuth } from '../../context/AuthContext';
 import { useCatalog } from '../../context/CatalogContext';
 import { useCosting } from '../../context/CostingContext';
+import { MENU_NAME_CORRECTIONS_TH } from '../../data/loftBarMasterCatalog';
 import {
   createProduct,
   duplicateProduct,
   hardDeleteProduct,
+  syncCorrectedMenuNamesInFirestore,
   updateProduct,
 } from '../../services/firestoreCatalog';
 import { ProductDoc, ProductStatus } from '../../types/catalog';
@@ -36,8 +38,14 @@ function formatThb(value: number): string {
 
 export function AdminProductsPanel() {
   const { actor, account, isManagerOrAbove, isOwner } = useAuth();
-  const { categories, products, productImages, firestoreProductCount, firestoreCategoryCount } =
-    useCatalog();
+  const {
+    categories,
+    products,
+    productImages,
+    firestoreProductCount,
+    firestoreCategoryCount,
+    legacyMisspelledProducts,
+  } = useCatalog();
   const { recipeAnalysisByProductId } = useCosting();
 
   const liveCategories = useMemo(
@@ -63,9 +71,24 @@ export function AdminProductsPanel() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProd, setEditingProd] = useState<ProductDoc | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [syncingSpelling, setSyncingSpelling] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const productPhotoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSyncMenuSpelling = async () => {
+    if (!actor || !isManagerOrAbove || legacyMisspelledProducts.length === 0 || syncingSpelling) return;
+    setSyncingSpelling(true);
+    setFeedback(null);
+    try {
+      const updatedCount = await syncCorrectedMenuNamesInFirestore(actor, legacyMisspelledProducts);
+      setFeedback(`อัปเดตคำสะกดชื่อเมนูลงฐานข้อมูล Firestore สำเร็จแล้ว ${updatedCount} รายการ`);
+    } catch {
+      setFeedback('ไม่สามารถอัปเดตชื่อเมนูลง Firestore ได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setSyncingSpelling(false);
+    }
+  };
 
   const handleProductPhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -324,6 +347,33 @@ export function AdminProductsPanel() {
       {feedback && (
         <div className="rounded-xl bg-[#34D399]/10 border border-[#34D399]/30 px-4 py-3 text-xs text-[#6EE7B7]">
           {feedback}
+        </div>
+      )}
+
+      {isManagerOrAbove && legacyMisspelledProducts.length > 0 && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#35E8FF]/35 bg-[#35E8FF]/10 px-4 py-3">
+          <div className="text-xs sm:text-sm text-[#D7F7FF] space-y-0.5">
+            <p className="font-semibold text-[#F8F6F0]">
+              พบชื่อเมนูใน Firestore ที่สะกดแบบเดิม {legacyMisspelledProducts.length} รายการ
+            </p>
+            <p className="text-xs text-[#A5E7F5]">
+              {legacyMisspelledProducts
+                .map((p) => `${p.nameTh} → ${MENU_NAME_CORRECTIONS_TH[p.nameTh.trim()]}`)
+                .join(' · ')}
+            </p>
+          </div>
+          <Button
+            variant="cyan"
+            size="sm"
+            disabled={syncingSpelling}
+            onClick={() => void handleSyncMenuSpelling()}
+            className="shrink-0"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>
+              {syncingSpelling ? 'กำลังซิงก์ลง Firestore...' : 'อัปเดตชื่อที่ถูกต้องลง Firestore'}
+            </span>
+          </Button>
         </div>
       )}
 

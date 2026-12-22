@@ -239,7 +239,7 @@ export function EventsPage() {
           <div
             role="tablist"
             aria-label={language === 'th' ? 'เลือกหมวดหมู่หน้าอีเวนต์' : 'Events section filter'}
-            className="inline-flex items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B0E1A]/90 p-1.5 self-start lg:self-auto shrink-0"
+            className="inline-flex max-w-full overflow-x-auto items-center gap-1 rounded-xl border border-white/[0.12] bg-[#0B0E1A]/90 p-1.5 self-start lg:self-auto shrink-0"
           >
             {(
               [
@@ -570,7 +570,7 @@ export function EventsPage() {
                       <span>{language === 'th' ? 'ติดตาม Instagram' : 'Follow Instagram'}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </ExternalButtonLink>
-                    <ButtonLink to="/contact" variant="ghost" size="sm">
+                    <ButtonLink to="/contact" variant="secondary" size="sm">
                       <MapPin className="h-4 w-4 text-[#FFB000]" />
                       <span>{language === 'th' ? 'แผนที่ร้าน' : 'Directions'}</span>
                       <ArrowRight className="h-3.5 w-3.5" />

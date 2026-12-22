@@ -12,7 +12,11 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { LOFT_BRAND_IMAGES } from '../config/designTokens';
-import { MASTER_CATEGORIES, MASTER_PRODUCTS } from '../data/loftBarMasterCatalog';
+import {
+  MASTER_CATEGORIES,
+  MASTER_PRODUCTS,
+  MENU_NAME_CORRECTIONS_TH,
+} from '../data/loftBarMasterCatalog';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   AuditEntityType,
@@ -675,6 +679,46 @@ export async function saveSystemSettings(
   }
 }
 
+export async function syncCorrectedMenuNamesInFirestore(
+  actor: ActorInfo,
+  legacyProducts: ProductDoc[]
+): Promise<number> {
+  const targets = legacyProducts
+    .map((prod) => ({
+      prod,
+      correctedName: MENU_NAME_CORRECTIONS_TH[prod.nameTh.trim()],
+    }))
+    .filter((entry): entry is { prod: ProductDoc; correctedName: string } => Boolean(entry.correctedName));
+
+  if (targets.length === 0) return 0;
+
+  try {
+    const batch = writeBatch(db);
+    targets.forEach(({ prod, correctedName }) => {
+      batch.update(doc(db, 'products', prod.id), {
+        nameTh: clampString(correctedName, 160),
+        updatedAt: serverTimestamp(),
+        updatedBy: actor.uid,
+        updatedByName: clampString(actor.displayName || actor.email, 120),
+      });
+    });
+    await batch.commit();
+
+    await recordActivityLog(actor, {
+      action: 'SYNC_MENU_SPELLING',
+      entityType: 'product',
+      entityId: 'batch_spelling_sync',
+      entityName: `ปรับปรุงคำสะกดเมนู ${targets.length} รายการ`,
+      oldValue: targets.map((t) => t.prod.nameTh).join(', ').slice(0, 1900),
+      newValue: targets.map((t) => t.correctedName).join(', ').slice(0, 1900),
+    });
+
+    return targets.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'products');
+  }
+}
+
 /* =========================================================================
    MASTER CATALOG SEEDER & BULK EXCEL/CSV IMPORT (DUPLICATE-SAFE)
    ========================================================================= */
@@ -688,7 +732,10 @@ export async function importMasterCatalogToFirestore(
   const existingProdKeys = new Set(
     existingProducts
       .filter((p) => !p.isDeleted)
-      .map((p) => `${p.categoryId}::${p.nameTh.trim().toLowerCase()}`)
+      .map((p) => {
+        const normalizedName = (MENU_NAME_CORRECTIONS_TH[p.nameTh.trim()] ?? p.nameTh).trim().toLowerCase();
+        return `${p.categoryId}::${normalizedName}`;
+      })
   );
 
   const catIdResolution = new Map<string, string>();
@@ -697,6 +744,11 @@ export async function importMasterCatalogToFirestore(
   let skippedDuplicates = 0;
 
   try {
+    // Sync any legacy misspelled product names in-place so import never creates duplicates
+    await syncCorrectedMenuNamesInFirestore(
+      actor,
+      existingProducts.filter((p) => !p.isDeleted)
+    );
     // Batch 1: Create any missing categories first
     const catBatch = writeBatch(db);
     for (const cat of MASTER_CATEGORIES) {
@@ -756,7 +808,8 @@ export async function importMasterCatalogToFirestore(
           regularPrice: prod.regularPrice,
           specialPrice: null,
           priceNote: prod.priceNote ?? '',
-          imageUrl: categoryImageMap.get(prod.categoryId) ?? LOFT_BRAND_IMAGES.culinaryTable,
+          imageUrl:
+            prod.imageUrl ?? categoryImageMap.get(prod.categoryId) ?? LOFT_BRAND_IMAGES.culinaryTable,
           status: 'available',
           isVisibleOnWeb: true,
           isFeatured: Boolean(prod.isFeatured),

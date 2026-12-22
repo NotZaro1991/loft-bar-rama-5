@@ -137,13 +137,20 @@ export function ImageZoomModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [applyScale, item, onClose, onNext, onPrev, resetZoom, scale]);
 
-  if (!item) return null;
+  // Attach non-passive native wheel listener so preventDefault() never triggers passive-listener warnings
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!item || !stage) return;
+    const onNativeWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const delta = event.deltaY < 0 ? 0.35 : -0.35;
+      applyScale(scale + delta);
+    };
+    stage.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onNativeWheel);
+  }, [applyScale, item, scale]);
 
-  const handleWheel: React.WheelEventHandler<HTMLDivElement> = (event) => {
-    event.preventDefault();
-    const delta = event.deltaY < 0 ? 0.35 : -0.35;
-    applyScale(scale + delta);
-  };
+  if (!item) return null;
 
   const handlePointerDown: React.PointerEventHandler<HTMLDivElement> = (event) => {
     if (event.pointerType === 'touch') return; // handled by touch handlers for pinch + pan
@@ -268,11 +275,11 @@ export function ImageZoomModal({
       <div
         ref={stageRef}
         onClick={(e) => {
+          e.stopPropagation();
           if (e.target === e.currentTarget && scale <= 1) {
             onClose();
           }
         }}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -1,11 +1,15 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { collection, doc, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { isSharedFallbackMenuImage } from '../../shared/menu-images/promptBuilder';
 import {
   getFallbackCategories,
   getFallbackProducts,
+  MASTER_PRODUCT_IMAGES_BY_NAME_TH,
+  MENU_NAME_CORRECTIONS_TH,
   REMOVED_MENU_NAMES_TH,
 } from '../data/loftBarMasterCatalog';
 import { db, logFirestoreError, OperationType } from '../firebase';
+import { fetchMenuImageStatus } from '../services/menuImageStudioApi';
 import {
   ActivityLogDoc,
   CategoryDoc,
@@ -30,6 +34,8 @@ interface CatalogContextValue {
   systemSettings: SystemSettingsDoc;
   firestoreCategoryCount: number;
   firestoreProductCount: number;
+  legacyMisspelledProducts: ProductDoc[];
+  refreshMenuImageManifest: () => Promise<void>;
 }
 
 const CatalogContext = createContext<CatalogContextValue | undefined>(undefined);
@@ -53,6 +59,23 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
   const [catsLoaded, setCatsLoaded] = useState(false);
   const [prodsLoaded, setProdsLoaded] = useState(false);
+  const [menuImageUrlMap, setMenuImageUrlMap] = useState<Record<string, string>>({});
+
+  const refreshMenuImageManifest = useCallback(async () => {
+    const status = await fetchMenuImageStatus();
+    if (!status?.ok || !status.items) return;
+    const nextMap: Record<string, string> = {};
+    for (const [productId, rec] of Object.entries(status.items)) {
+      if (rec?.imageUrl) {
+        nextMap[productId] = rec.imageUrl;
+      }
+    }
+    setMenuImageUrlMap(nextMap);
+  }, []);
+
+  useEffect(() => {
+    void refreshMenuImageManifest();
+  }, [refreshMenuImageManifest]);
 
   // 1. Live System Settings listener
   useEffect(() => {
@@ -224,11 +247,42 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const isUsingBaselineCatalog =
     catsLoaded && prodsLoaded && (rawCategories.length === 0 || rawProducts.length === 0);
 
+  const legacyMisspelledProducts = useMemo(
+    () =>
+      rawProducts.filter(
+        (p) => !p.isDeleted && Object.prototype.hasOwnProperty.call(MENU_NAME_CORRECTIONS_TH, p.nameTh.trim())
+      ),
+    [rawProducts]
+  );
+
   const categories = rawCategories.length > 0 ? rawCategories : fallbackCategories;
   const products = useMemo(() => {
     const source = rawProducts.length > 0 ? rawProducts : fallbackProducts;
-    return source.filter((p) => !REMOVED_MENU_NAMES_TH.has(p.nameTh.trim()));
-  }, [fallbackProducts, rawProducts]);
+    return source
+      .filter((p) => !REMOVED_MENU_NAMES_TH.has(p.nameTh.trim()))
+      .map((p) => {
+        const corrected = MENU_NAME_CORRECTIONS_TH[p.nameTh.trim()];
+        const resolvedName = corrected ?? p.nameTh.trim();
+        const diskImageUrl = menuImageUrlMap[p.id];
+        const curatedAssetUrl = MASTER_PRODUCT_IMAGES_BY_NAME_TH[resolvedName];
+        let effectiveImageUrl = p.imageUrl;
+
+        if (diskImageUrl && (isSharedFallbackMenuImage(p.imageUrl) || p.imageUrl.startsWith('/menu/'))) {
+          effectiveImageUrl = diskImageUrl;
+        } else if (curatedAssetUrl && isSharedFallbackMenuImage(p.imageUrl)) {
+          effectiveImageUrl = curatedAssetUrl;
+        }
+
+        if (corrected || effectiveImageUrl !== p.imageUrl) {
+          return {
+            ...p,
+            nameTh: corrected ?? p.nameTh,
+            imageUrl: effectiveImageUrl,
+          };
+        }
+        return p;
+      });
+  }, [fallbackProducts, rawProducts, menuImageUrlMap]);
 
   const value = useMemo<CatalogContextValue>(
     () => ({
@@ -243,6 +297,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       systemSettings,
       firestoreCategoryCount: rawCategories.length,
       firestoreProductCount: rawProducts.length,
+      legacyMisspelledProducts,
+      refreshMenuImageManifest,
     }),
     [
       authReady,
@@ -258,6 +314,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       systemSettings,
       rawCategories.length,
       rawProducts.length,
+      legacyMisspelledProducts,
+      refreshMenuImageManifest,
     ]
   );
 

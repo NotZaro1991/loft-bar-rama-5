@@ -170,7 +170,7 @@ export function CustomerDashboardPage() {
               <button
                 type="button"
                 onClick={() => void handleReadAll()}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#00F5FF] hover:underline cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#00F5FF]/35 bg-[#00F5FF]/10 px-3 text-sm font-medium text-[#00F5FF] hover:bg-[#00F5FF]/20 transition-colors cursor-pointer shrink-0"
               >
                 <CheckCheck className="h-4 w-4" />
                 <span>อ่านทั้งหมด</span>

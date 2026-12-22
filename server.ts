@@ -20,6 +20,7 @@ import {
   isFootballStudioPath,
 } from './shared/football-studio/studioHandler';
 import { LocalSqliteD1Adapter } from './server/localD1Adapter';
+import { createMenuImageStudioRouter } from './server/menuImageStudioRouter';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,6 +117,30 @@ async function startServer() {
       res.status(500).json({ ok: false, code: 'UPSTREAM_ERROR', error: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
     }
   });
+
+  // Serve category-organized menu product photos (/menu/<category-slug>/<productId>.<ext>)
+  // index:false + fallthrough:true ensures GET /menu still loads the React Menu SPA cleanly!
+  app.use(
+    '/menu',
+    express.static(path.resolve(__dirname, 'public', 'menu'), {
+      index: false,
+      redirect: false,
+      fallthrough: true,
+      maxAge: '1h',
+      etag: true,
+    })
+  );
+
+  // Menu Image Design & Upload Studio API (mounted before the 256kb raw /api handler)
+  app.use(
+    '/api/menu-images',
+    createMenuImageStudioRouter({
+      rootDir: __dirname,
+      db,
+      authEnv,
+      toWebRequest,
+    })
+  );
 
   // Capture raw JSON body for Web Fetch Request bridge on /api/*
   app.use('/api', express.raw({ type: '*/*', limit: '256kb' }), async (req, res) => {
@@ -249,7 +274,7 @@ async function startServer() {
         etag: true,
       })
     );
-    app.use(express.static(distDir, { index: false, maxAge: '1h', etag: true }));
+    app.use(express.static(distDir, { index: false, redirect: false, maxAge: '1h', etag: true }));
     app.get('*', (_req, res) => {
       if (fs.existsSync(distIndexHtml)) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');

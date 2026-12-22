@@ -104,7 +104,7 @@ export function Navbar() {
               type="button"
               onClick={toggleLanguage}
               aria-label={language === 'th' ? 'Switch language to English' : 'เปลี่ยนภาษาเป็นภาษาไทย'}
-              className="min-h-[42px] px-2.5 text-sm font-semibold tracking-wider text-[#D4DAE8] hover:text-[#F8F6F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] px-3 rounded-lg border border-white/15 bg-white/[0.04] text-sm font-semibold tracking-wider text-[#D4DAE8] hover:border-white/30 hover:text-[#F8F6F0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className={language === 'th' ? 'text-[#FFB000]' : ''}>TH</span>
               <span className="mx-1 text-white/25" aria-hidden="true">
@@ -149,7 +149,7 @@ export function Navbar() {
               aria-expanded={mobileOpen}
               aria-controls="loft-mobile-nav"
               aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
-              className="inline-flex lg:hidden items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-[#F4F1EA] hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="inline-flex lg:hidden items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-white/15 bg-white/[0.05] text-[#F4F1EA] hover:border-white/30 hover:bg-white/[0.1] transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -185,7 +185,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label={t.nav.closeMenu}
-              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg text-[#F4F1EA] hover:bg-white/[0.06] cursor-pointer"
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-lg border border-white/15 bg-white/[0.05] text-[#F4F1EA] hover:border-white/30 hover:bg-white/[0.1] transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>

@@ -250,6 +250,15 @@ export function CustomerRegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={
+                    showPassword
+                      ? language === 'th'
+                        ? 'ซ่อนรหัสผ่าน'
+                        : 'Hide password'
+                      : language === 'th'
+                        ? 'แสดงรหัสผ่าน'
+                        : 'Show password'
+                  }
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#9BA5BC] hover:text-[#F8F6F0] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

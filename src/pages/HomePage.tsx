@@ -55,8 +55,8 @@ const FOOTBALL_WATCH_PARTY_POSTER = {
 const SIGNATURE_KITCHEN_DISHES: SignatureDishPoster[] = [
   {
     id: 'yum-talay-ruam',
-    image: '/assets/aistudio/social_69_16__117bed01.png',
-    frameClass: 'object-center scale-[1.28]',
+    image: '/assets/aistudio/______________61e71a6c.png',
+    frameClass: 'object-center group-hover:scale-[1.03]',
     nameTh: 'ยำทะเลรวมมิตร',
     nameEn: 'Spicy Mixed Seafood Salad',
     price: 169,
@@ -67,8 +67,8 @@ const SIGNATURE_KITCHEN_DISHES: SignatureDishPoster[] = [
   },
   {
     id: 'tum-poo-plara',
-    image: '/assets/aistudio/social_69_15__f8874ff0.png',
-    frameClass: 'object-center scale-[1.28]',
+    image: '/assets/aistudio/___________1513a448.png',
+    frameClass: 'object-center group-hover:scale-[1.03]',
     nameTh: 'ตำปูปลาร้า',
     nameEn: 'Isan Papaya Salad with Salted Crab',
     price: 79,
@@ -79,8 +79,8 @@ const SIGNATURE_KITCHEN_DISHES: SignatureDishPoster[] = [
   },
   {
     id: 'tomyum-hotpot',
-    image: '/assets/aistudio/social_69_17__b3f830b1.png',
-    frameClass: 'object-left origin-left scale-[1.09]',
+    image: '/assets/aistudio/____________8e86279b.png',
+    frameClass: 'object-center group-hover:scale-[1.03]',
     nameTh: 'ต้มยำหม้อไฟ',
     nameEn: 'Creamy Seafood Tom Yum Hotpot',
     price: 159,
@@ -91,8 +91,8 @@ const SIGNATURE_KITCHEN_DISHES: SignatureDishPoster[] = [
   },
   {
     id: 'fried-chicken-tendon',
-    image: '/assets/aistudio/social_69_14__198c50f8.png',
-    frameClass: 'object-left origin-left scale-[1.09]',
+    image: '/assets/aistudio/______________920707f1.png',
+    frameClass: 'object-center group-hover:scale-[1.03]',
     nameTh: 'เอ็นข้อไก่ทอด',
     nameEn: 'Crispy Fried Chicken Cartilage',
     price: 129,
