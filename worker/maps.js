@@ -1,3 +1,18 @@
+import { handleMaps } from "./maps.js";
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    const maps = await handleMaps(request, env, url);
+    if (maps) return maps;
+
+    // ... logic เดิมของคุณ (auth, D1, /api อื่น ๆ) ...
+
+    return env.ASSETS.fetch(request);
+  },
+};
+
 // Google Maps Platform proxy — key อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น
 const GEOCODE = "https://maps.googleapis.com/maps/api/geocode/json";
 const PLACES  = "https://places.googleapis.com/v1";
