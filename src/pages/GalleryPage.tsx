@@ -1354,15 +1354,15 @@ export function GalleryPage() {
         <div className="border-b border-white/[0.08] pb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold tracking-wider text-[#35E8FF]">
-              {language === 'th' ? 'คลังภาพบรรยากาศและไฟล์วิดีโอ' : 'Photo & Video Showcase'}
+              {language === 'th' ? 'คลังภาพบรรยากาศ' : 'Photo Showcase'}
             </p>
             <h1 className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#F4F1EA]">
               {language === 'th' ? 'แกลเลอรี LOFT BAR RAMA 5' : 'LOFT BAR RAMA 5 Gallery'}
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#D7DDF0]">
               {language === 'th'
-                ? 'รวมภาพบรรยากาศร้าน อาหารและเครื่องดื่ม โปรโมชั่น อีเวนต์ปาร์ตี้ ดนตรีสด เชียร์ฟุตบอล และคลังไฟล์วิดีโอ เลือกชมตามหมวดหมู่แท็บสีนีออนได้เลยครับ'
-                : 'Explore venue vibes, signature food & drinks, special promotions, party nights, live football, and video clips using the neon category tabs.'}
+                ? 'รวมภาพบรรยากาศร้าน อาหารและเครื่องดื่ม โปรโมชั่น อีเวนต์ปาร์ตี้ ดนตรีสด และเชียร์ฟุตบอล'
+                : 'Explore venue vibes, signature food & drinks, special promotions, party nights, live music, and football viewing.'}
             </p>
           </div>
 

@@ -175,20 +175,17 @@ export function Footer() {
                   </a>
                 </li>
               )}
-              <li>
-                <Link to="/contact" className="hover:text-[#F8F6F0] transition-colors">
-                  {t.nav.contact}
-                </Link>
-              </li>
             </ul>
           </div>
         </div>
 
         {/* Bottom Legal & Governance Strip */}
         <div className="mt-14 border-t border-white/[0.1] pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between text-sm text-[#9BA5BC]">
-          <div className="space-y-1 max-w-2xl">
+          <div className="space-y-1.5 max-w-2xl">
             <p>{t.footer.complianceNotice}</p>
-            <p>{t.footer.copyright}</p>
+            <p className="inline-block font-display text-sm sm:text-base font-bold tracking-wide loft-neon-copyright">
+              {t.footer.copyright}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 shrink-0">
             <Link to="/login" className="hover:text-[#F8F6F0] transition-colors whitespace-nowrap">
