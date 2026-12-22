@@ -1,5 +1,3 @@
-import { handleMaps } from "./maps.js";
-
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -7,13 +5,15 @@ export default {
     const maps = await handleMaps(request, env, url);
     if (maps) return maps;
 
-    // ... logic เดิมของคุณ (auth, D1, /api อื่น ๆ) ...
+    // ===== เอา logic เดิมของคุณมาใส่ตรงนี้ (auth, D1, /api อื่น ๆ) =====
+    // ถ้าเดิมมี if (url.pathname.startsWith("/api/")) { ... } ก็วางต่อตรงนี้ได้เลย
 
     return env.ASSETS.fetch(request);
   },
 };
 
-// Google Maps Platform proxy — key อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น
+// ================= Google Maps Platform proxy =================
+// key อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น (secret GOOGLE_MAPS_API_KEY)
 const GEOCODE = "https://maps.googleapis.com/maps/api/geocode/json";
 const PLACES  = "https://places.googleapis.com/v1";
 const ROUTES  = "https://routes.googleapis.com/directions/v2:computeRoutes";
@@ -56,7 +56,8 @@ async function geocode(url, env) {
 async function nearby(url, env) {
   const lat = Number(url.searchParams.get("lat"));
   const lng = Number(url.searchParams.get("lng"));
-  if (!lat || !lng) return json({ error: "missing_param", message: "ต้องส่ง ?lat= &lng=" }, 400);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng))
+    return json({ error: "missing_param", message: "ต้องส่ง ?lat= &lng=" }, 400);
 
   const radius = Math.min(Number(url.searchParams.get("radius") || 1500), 50000);
   const type = url.searchParams.get("type") || "bar";
@@ -133,7 +134,7 @@ async function directions(url, env) {
 }
 
 // ---------- router ----------
-export async function handleMaps(request, env, url) {
+async function handleMaps(request, env, url) {
   if (!url.pathname.startsWith("/api/maps/")) return null;
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   if (!env.GOOGLE_MAPS_API_KEY) return noKey();
