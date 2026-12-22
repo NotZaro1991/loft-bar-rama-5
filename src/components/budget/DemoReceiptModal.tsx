@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Download, Printer, RefreshCw, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Download, Printer, RefreshCw, Share2, X } from 'lucide-react';
 import { DemoReceiptData, generateDemoReceiptPng } from '../../utils/demoReceiptCanvas';
 
 interface DemoReceiptModalProps {
@@ -9,6 +9,54 @@ interface DemoReceiptModalProps {
   onGenerateNextBill: () => void;
 }
 
+/**
+ * Synchronous base64 dataURL -> Blob conversion so mobile browsers (especially iOS Safari)
+ * never lose the user-gesture activation token during download / native share.
+ */
+function dataUrlToBlob(dataUrl: string): Blob {
+  const parts = dataUrl.split(',');
+  const mimeMatch = parts[0]?.match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const binary = atob(parts[1] ?? '');
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent || ''
+  ) || isIosDevice();
+}
+
+function triggerBlobDownload(blobUrl: string, fileName: string) {
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = fileName;
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  window.setTimeout(() => {
+    if (link.parentNode) {
+      link.parentNode.removeChild(link);
+    }
+  }, 250);
+}
+
 export function DemoReceiptModal({
   open,
   receiptData,
@@ -16,22 +64,54 @@ export function DemoReceiptModal({
   onGenerateNextBill,
 }: DemoReceiptModalProps) {
   const [pngUrl, setPngUrl] = useState<string>('');
+  const [blobUrl, setBlobUrl] = useState<string>('');
+  const [pngFile, setPngFile] = useState<File | null>(null);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState(false);
+
+  const fileName = useMemo(() => {
+    if (!receiptData) return 'LOFT-BAR-RAMA5-DEMO-SAMPLE.png';
+    const safeBill = receiptData.billNumber
+      .replace(/[^A-Za-z0-9-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+    return `${safeBill}-DEMO-SAMPLE.png`;
+  }, [receiptData]);
+
+  const canNativeShareFile = useMemo(() => {
+    if (!pngFile || typeof navigator === 'undefined') return false;
+    try {
+      return typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [pngFile] });
+    } catch {
+      return false;
+    }
+  }, [pngFile]);
 
   useEffect(() => {
     if (!open || !receiptData) return;
     let cancelled = false;
+    let createdObjectUrl = '';
+
     setGenerating(true);
     setError(null);
+    setStatusMessage(null);
+    setDownloaded(false);
 
     generateDemoReceiptPng(receiptData)
       .then((url) => {
-        if (!cancelled) {
-          setPngUrl(url);
-          setGenerating(false);
-        }
+        if (cancelled) return;
+        const blob = dataUrlToBlob(url);
+        createdObjectUrl = URL.createObjectURL(blob);
+        const file = new File([blob], fileName, { type: 'image/png' });
+
+        setPngUrl(url);
+        setBlobUrl(createdObjectUrl);
+        setPngFile(file);
+        setGenerating(false);
       })
       .catch(() => {
         if (!cancelled) {
@@ -42,8 +122,11 @@ export function DemoReceiptModal({
 
     return () => {
       cancelled = true;
+      if (createdObjectUrl) {
+        URL.revokeObjectURL(createdObjectUrl);
+      }
     };
-  }, [open, receiptData]);
+  }, [open, receiptData, fileName]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,17 +139,73 @@ export function DemoReceiptModal({
 
   if (!open || !receiptData) return null;
 
-  const handleDownloadPng = () => {
-    if (!pngUrl) return;
-    const safeBill = receiptData.billNumber.replace(/[^A-Za-z0-9-]+/g, '-').replace(/-+/g, '-');
-    const link = document.createElement('a');
-    link.href = pngUrl;
-    link.download = `${safeBill}-DEMO-SAMPLE.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const markDownloaded = (msg: string) => {
     setDownloaded(true);
-    window.setTimeout(() => setDownloaded(false), 2400);
+    setStatusMessage(msg);
+    window.setTimeout(() => setDownloaded(false), 2600);
+  };
+
+  /**
+   * Mobile-compatible PNG download handler:
+   * - Uses pre-built Blob URL for automatic direct download on Android Chrome & Desktop.
+   * - On iOS Safari (where <a download> does not save directly to Photos), tries native Web Share
+   *   with the PNG File so users get the native "บันทึกรูปภาพ / Save Image" action in 1 tap,
+   *   falling back cleanly to Blob download + long-press guidance if share is unavailable.
+   */
+  const handleDownloadPng = async () => {
+    if (!blobUrl || !pngFile) return;
+
+    const ios = isIosDevice();
+    const mobile = isMobileBrowser();
+
+    if (ios && canNativeShareFile) {
+      try {
+        await navigator.share({
+          files: [pngFile],
+          title: `LOFT BAR RAMA 5 – ${receiptData.billNumber} (DEMO SAMPLE)`,
+        });
+        markDownloaded('เปิดหน้าต่างบันทึกรูปภาพแล้ว เลือก "บันทึกรูปภาพ" เพื่อเก็บลงเครื่อง');
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // Fall through to direct Blob download if share failed (e.g. iframe policy)
+      }
+    }
+
+    // Automatic direct download via Blob ObjectURL (works automatically on Android Chrome & Desktop)
+    triggerBlobDownload(blobUrl, fileName);
+
+    if (mobile) {
+      markDownloaded(
+        ios
+          ? 'เริ่มดาวน์โหลด PNG แล้ว (หากต้องการเก็บในอัลบั้มรูป ให้กดค้างที่ภาพแล้วเลือก "บันทึกรูปภาพ")'
+          : 'บันทึกไฟล์ PNG ลงในเครื่อง (โฟลเดอร์ดาวน์โหลด) อัตโนมัติแล้ว'
+      );
+    } else {
+      markDownloaded(`ดาวน์โหลดไฟล์ ${fileName} เรียบร้อยแล้ว`);
+    }
+  };
+
+  const handleMobileShareImage = async () => {
+    if (!pngFile || !canNativeShareFile) return;
+    try {
+      await navigator.share({
+        files: [pngFile],
+        title: `LOFT BAR RAMA 5 – ${receiptData.billNumber} (DEMO SAMPLE)`,
+        text: `ตัวอย่างใบเสร็จรับเงิน (DEMO SAMPLE) ${receiptData.billNumber}`,
+      });
+      markDownloaded('แชร์ / บันทึกภาพใบเสร็จเรียบร้อยแล้ว');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      if (blobUrl) {
+        triggerBlobDownload(blobUrl, fileName);
+        markDownloaded('บันทึกไฟล์ PNG ลงเครื่องแล้ว');
+      }
+    }
   };
 
   const handlePrint = () => {
@@ -112,8 +251,8 @@ export function DemoReceiptModal({
           </button>
         </div>
 
-        {/* Receipt PNG Preview Area */}
-        <div className="max-h-[68vh] overflow-y-auto px-4 py-5 sm:px-6 flex flex-col items-center bg-[#07030F]">
+        {/* Receipt PNG Preview Area (Touch & Long-Press Save Friendly on Mobile) */}
+        <div className="max-h-[64vh] overflow-y-auto px-4 py-5 sm:px-6 flex flex-col items-center bg-[#07030F]">
           {generating ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
               <div className="h-10 w-10 rounded-full border-2 border-[#C04BFF]/30 border-t-[#FF5CC8] animate-spin" />
@@ -130,25 +269,34 @@ export function DemoReceiptModal({
               <img
                 src={pngUrl}
                 alt={`ตัวอย่างใบเสร็จรับเงิน DEMO SAMPLE ${receiptData.billNumber}`}
-                className="w-full h-auto rounded-2xl shadow-[0_0_40px_-8px_rgba(192,75,255,0.55)]"
+                className="w-full h-auto rounded-2xl shadow-[0_0_40px_-8px_rgba(192,75,255,0.55)] select-auto"
               />
+              <p className="mt-2.5 text-center text-[11px] text-[#B8A5D8] sm:hidden">
+                กดปุ่ม DOWNLOAD PNG เพื่อบันทึกลงมือถือทันที หรือกดค้างที่รูปเพื่อบันทึกลงอัลบั้ม
+              </p>
             </div>
           )}
         </div>
 
         {/* Action Controls Footer */}
         <div className="border-t border-white/10 bg-[#120922] px-4 py-4 sm:px-6 space-y-3">
+          {statusMessage && (
+            <div className="rounded-xl border border-[#35D99A]/40 bg-[#35D99A]/12 px-3.5 py-2 text-center text-xs font-medium text-[#A2F5D5]">
+              {statusMessage}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              disabled={generating || !pngUrl}
+              disabled={generating || !blobUrl}
               onClick={handleDownloadPng}
               className="flex-1 min-w-[180px] inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF1493] via-[#A855F7] to-[#7C3AED] px-5 py-2.5 text-sm font-bold text-white shadow-[0_0_24px_-4px_rgba(255,20,147,0.75)] hover:brightness-110 disabled:opacity-50 transition-all cursor-pointer whitespace-nowrap"
             >
               {downloaded ? (
                 <>
                   <Check className="h-4 w-4 shrink-0" />
-                  <span>ดาวน์โหลด PNG แล้ว</span>
+                  <span>บันทึก PNG แล้ว</span>
                 </>
               ) : (
                 <>
@@ -157,6 +305,18 @@ export function DemoReceiptModal({
                 </>
               )}
             </button>
+
+            {canNativeShareFile && (
+              <button
+                type="button"
+                disabled={generating || !pngFile}
+                onClick={handleMobileShareImage}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#35E8FF]/55 bg-[#0F2230] px-4 py-2.5 text-sm font-semibold text-[#A8F6FF] hover:border-[#35E8FF] hover:bg-[#143044] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Share2 className="h-4 w-4 shrink-0" />
+                <span>เซฟลงรูป/แชร์</span>
+              </button>
+            )}
 
             <button
               type="button"
