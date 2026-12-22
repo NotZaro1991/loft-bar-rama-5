@@ -31,7 +31,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   instagram_url: 'https://www.instagram.com/loftbarrama5/',
   facebook_url: 'https://www.facebook.com/search/top?q=loft%20bar%20rama5',
   google_maps_embed_url:
-    'https://www.google.com/maps?q=67+Nakhon+In+Road,+Talat+Khwan,+Mueang+Nonthaburi,+Nonthaburi+11000,+Thailand&output=embed',
+    'https://maps.google.com/maps?q=13.8354698,100.504651&z=17&hl=th&output=embed',
   google_maps_directions_url:
     'https://www.google.com/maps/search/?api=1&query=67+Nakhon+In+Road,+Talat+Khwan,+Mueang+Nonthaburi,+Nonthaburi+11000,+Thailand',
   seo_title_th: 'LOFT BAR พระราม 5 – Camping Chill, ดนตรีสด & ดูกีฬา นนทบุรี',

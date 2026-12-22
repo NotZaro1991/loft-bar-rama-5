@@ -324,17 +324,15 @@ export function ContactPage() {
                   {language === 'th' ? 'ถนนนครอินทร์ · พระราม 5' : 'Nakhon In Rd · Rama 5'}
                 </span>
               </div>
-              <div className="relative w-full h-[340px] sm:h-[380px] bg-[#0A0D18]">
+              <div className="relative w-full bg-[#0A0D18]">
                 <iframe
-                  title={
-                    language === 'th'
-                      ? 'แผนที่การเดินทางไปร้าน LOFT BAR RAMA 5'
-                      : 'LOFT BAR RAMA 5 Google Map'
-                  }
-                  src={settings.google_maps_embed_url}
-                  loading="lazy"
+                  src="https://maps.google.com/maps?q=13.8354698,100.504651&z=17&hl=th&output=embed"
+                  width="100%"
+                  height="400"
+                  className="block w-full h-[400px] border-0 rounded-[12px]"
+                  allowFullScreen
                   referrerPolicy="no-referrer-when-downgrade"
-                  className="h-full w-full border-0"
+                  title="แผนที่ Loft Bar Rama 5"
                 />
               </div>
             </Card>
